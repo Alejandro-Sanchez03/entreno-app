@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ajustesPorDefecto } from '../domain/defaults'
 import type { CambiosPlan } from '../domain/importDiff'
+import type { MetricaDia } from '../domain/metricas'
 import type { Ajustes, Evento, NotaDia, Sesion } from '../domain/types'
 import { db, type Copia, type DatosCompletos } from './db'
 
@@ -34,6 +35,26 @@ export function useAjustes(): Ajustes | undefined {
     const def = ajustesPorDefecto()
     return a ? { ...def, ...a, zonas: { ...def.zonas, ...a.zonas } } : def
   }, [])
+}
+
+export function useMetricasRango(desde: string, hasta: string): MetricaDia[] | undefined {
+  return useLiveQuery(() => db.metricas.where('fecha').between(desde, hasta, true, true).toArray(), [desde, hasta])
+}
+
+export function useMetrica(fecha: string): MetricaDia | null | undefined {
+  return useLiveQuery(async () => (await db.metricas.get(fecha)) ?? null, [fecha])
+}
+
+export async function leerMetrica(fecha: string): Promise<MetricaDia | undefined> {
+  return db.metricas.get(fecha)
+}
+
+export async function guardarMetrica(m: MetricaDia): Promise<void> {
+  await db.metricas.put({ ...m, actualizado: new Date().toISOString() })
+}
+
+export async function borrarMetrica(fecha: string): Promise<void> {
+  await db.metricas.delete(fecha)
 }
 
 export function useCopias(): Copia[] | undefined {
@@ -70,13 +91,14 @@ export async function guardarAjustes(a: Ajustes): Promise<void> {
 /* ---------- Copias de seguridad ---------- */
 
 export async function leerTodo(): Promise<DatosCompletos> {
-  const [sesiones, eventos, notas, ajustes] = await Promise.all([
+  const [sesiones, eventos, notas, metricas, ajustes] = await Promise.all([
     db.sesiones.toArray(),
     db.eventos.toArray(),
     db.notas.toArray(),
+    db.metricas.toArray(),
     db.ajustes.get('ajustes'),
   ])
-  return { sesiones, eventos, notas, ...(ajustes ? { ajustes } : {}) }
+  return { sesiones, eventos, notas, metricas, ...(ajustes ? { ajustes } : {}) }
 }
 
 /** Guarda una copia automática (se conservan las 10 últimas). */
@@ -99,17 +121,18 @@ export async function aplicarCambiosPlan(c: CambiosPlan): Promise<void> {
 /** Sustituye todos los datos por los de una copia (guardando antes una copia del estado actual). */
 export async function restaurarDatos(datos: DatosCompletos, motivo = 'Antes de restaurar una copia'): Promise<void> {
   await crearCopia(motivo)
-  await db.transaction('rw', db.sesiones, db.eventos, db.notas, db.ajustes, async () => {
-    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.ajustes.clear()])
+  await db.transaction('rw', [db.sesiones, db.eventos, db.notas, db.metricas, db.ajustes], async () => {
+    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.metricas.clear(), db.ajustes.clear()])
     await db.sesiones.bulkPut(datos.sesiones)
     await db.eventos.bulkPut(datos.eventos)
     await db.notas.bulkPut(datos.notas)
+    await db.metricas.bulkPut(datos.metricas ?? [])
     if (datos.ajustes) await db.ajustes.put(datos.ajustes)
   })
 }
 
 export async function borrarTodo(): Promise<void> {
-  await restaurarDatos({ sesiones: [], eventos: [], notas: [] }, 'Antes de borrar todos los datos')
+  await restaurarDatos({ sesiones: [], eventos: [], notas: [], metricas: [] }, 'Antes de borrar todos los datos')
 }
 
 export async function borrarCopia(id: number): Promise<void> {
@@ -124,6 +147,7 @@ export function validarCopia(json: unknown): DatosCompletos | null {
     sesiones: o.sesiones as Sesion[],
     eventos: o.eventos as Evento[],
     notas: o.notas as NotaDia[],
+    metricas: Array.isArray(o.metricas) ? (o.metricas as MetricaDia[]) : [],
     ...(o.ajustes ? { ajustes: o.ajustes as Ajustes } : {}),
   }
 }

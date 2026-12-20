@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { MetricaDia } from '../domain/metricas'
 import type { Ajustes, Evento, NotaDia, Sesion } from '../domain/types'
 
 export interface Copia {
@@ -12,6 +13,7 @@ export interface DatosCompletos {
   sesiones: Sesion[]
   eventos: Evento[]
   notas: NotaDia[]
+  metricas?: MetricaDia[]
   ajustes?: Ajustes
 }
 
@@ -26,6 +28,7 @@ export class EntrenoDB extends Dexie {
   notas!: EntityTable<NotaDia, 'fecha'>
   ajustes!: EntityTable<Ajustes, 'id'>
   copias!: EntityTable<Copia, 'id'>
+  metricas!: EntityTable<MetricaDia, 'fecha'>
 
   constructor(nombre = 'entreno') {
     super(nombre)
@@ -36,6 +39,7 @@ export class EntrenoDB extends Dexie {
       ajustes: 'id',
       copias: '++id, fecha',
     })
+    this.version(2).stores({ metricas: 'fecha' })
   }
 }
 

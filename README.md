@@ -14,6 +14,8 @@ App personal (PWA instalable, en español) para planificar y registrar entrenos 
 - **Eventos** con cuenta atrás y **notas por día**.
 - **Importar plan desde JSON** con vista previa de cambios antes de guardar (nunca borra nada).
 - **Zonas de FC** por deporte con 4 métodos: % FC máx, % FC umbral, reserva de FC (Karvonen) o manual.
+- **Métricas diarias** ("Cómo llegas hoy"): sueño, FC en reposo, VFC, peso, pasos y sensaciones (calidad del sueño, fatiga, agujetas, estrés, ánimo). Cada dato se compara con tu media de 7 días, con una indicación orientativa del día y gráficas de 30/90 días junto a los minutos entrenados.
+- **Atajo de iPhone para leer la app Salud**: copia los datos y la app los pega con vista previa (ver guía en *Más → Atajo de Salud*). Formato: líneas `clave=valor` con `sueno`, `fcr`, `vfc`, `peso`, `pasos`, `calidad`, `fatiga`, `agujetas`, `estres`, `animo` y opcionalmente `fecha`.
 - **Copia de seguridad**: exportar/restaurar JSON y copias automáticas antes de cada importación o restauración.
 
 Los datos se guardan **solo en el dispositivo** (IndexedDB). El acceso a datos está aislado en `src/db/repo.ts` para poder añadir Supabase más adelante.

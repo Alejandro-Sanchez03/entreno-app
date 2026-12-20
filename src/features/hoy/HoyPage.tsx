@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { useAjustes, useEventos, useSesionesRango } from '../../db/repo'
+import { useAjustes, useEventos, useMetricasRango, useSesionesRango } from '../../db/repo'
 import { addDays, diaLargo, diasEntre, fechaLarga, inicioSemana } from '../../domain/dates'
 import { formatHoras } from '../../domain/format'
 import { resumenSemana } from '../../domain/summary'
 import { Cabecera, Pagina, useHoy, Vacio } from '../../ui/comunes'
+import { TarjetaComoLlegas } from '../../ui/metricas'
 import { NotaDiaEditor } from '../../ui/NotaDia'
 import { TarjetaSesion } from '../../ui/sesion'
 
@@ -15,6 +16,7 @@ export default function HoyPage() {
   const eventos = useEventos()
   const semana = useSesionesRango(lunes, addDays(lunes, 6))
   const manianaSes = useSesionesRango(manana, manana)
+  const metricas = useMetricasRango(addDays(hoy, -7), hoy)
 
   const deHoy = semana?.filter((s) => s.fecha === hoy) ?? []
   const proximos = (eventos ?? []).filter((e) => e.fecha >= hoy)
@@ -42,6 +44,8 @@ export default function HoyPage() {
             {proximos.length > 1 && <p className="px-4 py-2 text-xs text-muted">+{proximos.length - 1} eventos más</p>}
           </Link>
         )}
+
+        <TarjetaComoLlegas hoy={hoy} metricas={metricas} />
 
         <section className="space-y-2">
           <h2 className="text-sm font-bold text-muted uppercase">Sesiones de hoy</h2>

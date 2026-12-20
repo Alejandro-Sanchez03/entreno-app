@@ -4,7 +4,8 @@ import { Cabecera, Pagina } from '../../ui/comunes'
 const OPCIONES = [
   { to: '/eventos', icono: '🏁', titulo: 'Eventos', desc: 'Carreras y objetivos con cuenta atrás' },
   { to: '/importar', icono: '📥', titulo: 'Importar plan', desc: 'Carga sesiones, eventos y notas desde un JSON' },
-  { to: '/ajustes', icono: '❤️', titulo: 'Zonas y ajustes', desc: 'FC, zonas por deporte, ritmos y cumplimiento' },
+  { to: '/metricas/atajo', icono: '📲', titulo: 'Atajo de Salud (iPhone)', desc: 'Lee sueño, FC en reposo, VFC, peso y pasos de Salud' },
+  { to: '/ajustes', icono: '⚙️', titulo: 'Zonas y ajustes', desc: 'FC, zonas por deporte, ritmos y cumplimiento' },
   { to: '/copia', icono: '💾', titulo: 'Copia de seguridad', desc: 'Exportar, restaurar y copias automáticas' },
 ]
 
