@@ -32,7 +32,7 @@ export const CAMPOS_SUBJETIVOS: CampoMetrica[] = ['calidadSueno', 'fatiga', 'agu
 export const INFO_METRICA: Record<CampoMetrica, { nombre: string; corto: string; unidad: string; icono: string; escala?: string[] }> = {
   suenoMin: { nombre: 'Sueño', corto: 'Sueño', unidad: '', icono: '😴' },
   calidadSueno: { nombre: 'Calidad del sueño', corto: 'Calidad', unidad: '/5', icono: '🛏️', escala: ['Muy mala', 'Mala', 'Normal', 'Buena', 'Muy buena'] },
-  fcReposo: { nombre: 'FC en reposo', corto: 'FC reposo', unidad: 'lpm', icono: '❤️' },
+  fcReposo: { nombre: 'FC en reposo', corto: 'Reposo', unidad: 'lpm', icono: '❤️' },
   vfc: { nombre: 'VFC', corto: 'VFC', unidad: 'ms', icono: '💓' },
   peso: { nombre: 'Peso', corto: 'Peso', unidad: 'kg', icono: '⚖️' },
   pasos: { nombre: 'Pasos (ayer)', corto: 'Pasos', unidad: '', icono: '👣' },

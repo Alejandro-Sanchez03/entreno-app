@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Flag, NotebookPen, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAjustes, useEventos, useNotasRango, useSesionesRango } from '../../db/repo'
 import { estadoCumplimiento } from '../../domain/compliance'
@@ -18,6 +19,7 @@ import { DEPORTE_INFO } from '../../domain/sports'
 import { resumenSemana } from '../../domain/summary'
 import type { Ajustes, Evento, NotaDia, Sesion } from '../../domain/types'
 import { Cabecera, Pagina, PuntoEstado, Segmentado, useDeslizar, useHoy } from '../../ui/comunes'
+import { GlifoDeporte } from '../../ui/iconos'
 import { TarjetaSesion } from '../../ui/sesion'
 
 type Vista = 'semana' | 'mes'
@@ -58,14 +60,14 @@ export default function CalendarioPage() {
         titulo={titulo}
         acciones={
           <div className="flex items-center gap-1">
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => mover(-1)} aria-label="Anterior">
-              ‹
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => mover(-1)} aria-label="Anterior">
+              <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => ir(hoy)}>
+            <button className="btn btn-primary h-9 px-3.5 py-0" onClick={() => ir(hoy)}>
               Hoy
             </button>
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => mover(1)} aria-label="Siguiente">
-              ›
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => mover(1)} aria-label="Siguiente">
+              <ChevronRight size={18} strokeWidth={2.5} />
             </button>
           </div>
         }
@@ -117,31 +119,46 @@ function VistaSemana({
         const lista = porDia.get(d) ?? []
         const esHoy = d === hoy
         return (
-          <section key={d} className={`rounded-2xl ${esHoy ? 'ring-2 ring-primary' : ''}`}>
-            <div className="flex items-center gap-2 px-1 pb-1.5">
-              <Link to={`/dia/${d}`} className="flex items-baseline gap-2">
-                <span className={`text-sm font-bold ${esHoy ? 'text-primary' : ''}`}>{diaSemanaCorto(d)}</span>
-                <span className="text-sm text-muted">{parseISO(d).getDate()}</span>
+          <section key={d} className="flex gap-3">
+            <div className="flex w-11 shrink-0 flex-col items-center pt-1">
+              <Link to={`/dia/${d}`} className="flex flex-col items-center">
+              <span className={`text-[10px] font-extrabold tracking-wider uppercase ${esHoy ? 'text-ink' : 'text-muted'}`}>{diaSemanaCorto(d)}</span>
+              <span className={`num mt-0.5 flex h-9 w-9 items-center justify-center rounded-full text-lg font-extrabold ${esHoy ? 'bg-lime text-lime-ink' : d < hoy ? 'text-muted' : ''}`}>
+                {parseISO(d).getDate()}
+              </span>
               </Link>
-              {(eventoDia.get(d) ?? []).map((e) => (
-                <span key={e.id} className="chip bg-primary text-primary-ink">
-                  🏁 {e.nombre}
-                </span>
-              ))}
-              {notaDia.has(d) && (
-                <Link to={`/dia/${d}`} className="text-sm" title={notaDia.get(d)!.texto}>
-                  📝
+              {lista.length > 0 && (
+                <Link to={`/sesion/nueva?fecha=${d}`} aria-label={`Añadir sesión el ${d}`} className="mt-1 flex h-6 w-6 items-center justify-center rounded-full text-muted active:bg-surface-2">
+                  <Plus size={14} strokeWidth={2.5} />
                 </Link>
               )}
-              <Link to={`/sesion/nueva?fecha=${d}`} className="ml-auto rounded-full px-2 text-xl leading-none text-primary" aria-label={`Añadir sesión el ${d}`}>
-                +
-              </Link>
             </div>
-            <div className="space-y-2">
-              {lista.length ? (
-                lista.map((s) => <TarjetaSesion key={s.id} s={s} hoy={hoy} ajustes={ajustes} compacta />)
-              ) : (
-                <p className="rounded-xl border border-dashed border-line px-3 py-2 text-sm text-muted">Descanso</p>
+            <div className="min-w-0 flex-1 space-y-2 border-b border-line pb-3">
+              {((eventoDia.get(d) ?? []).length > 0 || notaDia.has(d)) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(eventoDia.get(d) ?? []).map((e) => (
+                    <span key={e.id} className="chip bg-primary py-1 text-primary-ink">
+                      <Flag size={12} strokeWidth={3} /> {e.nombre}
+                    </span>
+                  ))}
+                  {notaDia.has(d) && (
+                    <Link to={`/dia/${d}`} className="chip max-w-full bg-surface-2 py-1 text-muted">
+                      <NotebookPen size={12} strokeWidth={2.5} /> <span className="truncate">{notaDia.get(d)!.texto}</span>
+                    </Link>
+                  )}
+                </div>
+              )}
+              {lista.map((s) => (
+                <TarjetaSesion key={s.id} s={s} hoy={hoy} ajustes={ajustes} compacta />
+              ))}
+              {!lista.length && (
+                <Link
+                  to={`/sesion/nueva?fecha=${d}`}
+                  aria-label={`Añadir sesión el ${d}`}
+                  className="flex items-center gap-1.5 rounded-xl border border-dashed border-line px-3 py-2.5 text-sm font-semibold text-muted"
+                >
+                  <Plus size={14} strokeWidth={2.5} /> Descanso · añadir sesión
+                </Link>
               )}
             </div>
           </section>
@@ -183,7 +200,7 @@ function VistaMes({
 }) {
   return (
     <div className="card overflow-hidden">
-      <div className="grid grid-cols-7 border-b border-line bg-surface-2 text-center text-xs font-bold text-muted">
+      <div className="grid grid-cols-7 border-b border-line text-center text-[10px] font-extrabold tracking-wider text-muted">
         {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
           <div key={d} className="py-1.5">
             {d}
@@ -199,17 +216,19 @@ function VistaMes({
           return (
             <Link key={d} to={`/dia/${d}`} className={`flex min-h-16 flex-col gap-1 border-r border-b border-line p-1 last:border-r-0 ${fuera ? 'opacity-40' : ''} ${ev ? 'bg-primary-soft' : ''}`}>
               <div className="flex items-center justify-between">
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${esHoy ? 'bg-primary text-primary-ink' : ''}`}>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${esHoy ? 'bg-lime text-lime-ink' : ''}`}>
                   {parseISO(d).getDate()}
                 </span>
                 {notaDia.has(d) && <span className="text-[10px]">📝</span>}
               </div>
-              {ev && <span className="truncate text-[10px] leading-tight font-bold text-primary">🏁 {ev[0].nombre}</span>}
+              {ev && <span className="truncate text-[10px] leading-tight font-extrabold">🏁 {ev[0].nombre}</span>}
               <div className="flex flex-wrap gap-0.5">
                 {lista.map((s) => (
-                  <span key={s.id} className="flex items-center gap-0.5 rounded-md px-0.5 text-[11px] leading-none" style={{ background: `color-mix(in srgb, ${DEPORTE_INFO[s.deporte].color} 18%, transparent)` }}>
-                    {DEPORTE_INFO[s.deporte].icono}
-                    <PuntoEstado estado={estadoCumplimiento(s, hoy, umbrales)} tam={6} />
+                  <span key={s.id} className="relative flex h-5 w-5 items-center justify-center rounded-md" style={{ background: `color-mix(in srgb, ${DEPORTE_INFO[s.deporte].color} 18%, transparent)`, color: DEPORTE_INFO[s.deporte].color }}>
+                    <GlifoDeporte deporte={s.deporte} size={12} />
+                    <span className="absolute -right-0.5 -bottom-0.5 rounded-full ring-2 ring-surface">
+                      <PuntoEstado estado={estadoCumplimiento(s, hoy, umbrales)} tam={6} />
+                    </span>
                   </span>
                 ))}
               </div>

@@ -37,7 +37,7 @@ export default function AtajoPage() {
       <Pagina>
         <section className="card space-y-2 p-4 text-sm">
           <p>
-            Esta app funciona en el navegador y no puede leer la app Salud directamente. El Atajo hace de puente: lee tus datos, los <b>copia</b> y tú los pegas aquí con <b>«Pegar desde Salud»</b>. Nada sale de tu móvil.
+            Esta app funciona en el navegador y no puede leer la app Salud directamente. El Atajo hace de puente: lee tus datos, los <b>copia</b> y tú los pegas aquí con <b>«Pegar de Salud»</b>. Nada sale de tu móvil.
           </p>
           <p className="text-muted">Garmin Connect solo envía a Salud algunos datos. Si alguno sale vacío, no pasa nada: se ignora.</p>
         </section>
@@ -98,7 +98,7 @@ export default function AtajoPage() {
 
           <Paso n={8} titulo="Cada mañana">
             <p>
-              Abre Entreno → <B>Hoy</B> → <B>📋 Pegar desde Salud</B>. Verás una vista previa y nada se guarda hasta que pulses «Guardar». Después puedes añadir cómo te sientes.
+              Abre Entreno → <B>Hoy</B> → <B>Pegar de Salud</B>. Verás una vista previa y nada se guarda hasta que pulses «Guardar». Después puedes añadir cómo te sientes.
             </p>
           </Paso>
         </ol>

@@ -73,7 +73,7 @@ export default function MetricasPage() {
 
         <section className="card space-y-3 p-4">
           <h2 className="font-bold">Leer los datos de Salud (iPhone)</h2>
-          <p className="text-sm text-muted">Un Atajo lee cada mañana tu sueño, FC en reposo, VFC, peso y pasos de la app Salud y los copia. Luego aquí pulsas «Pegar desde Salud».</p>
+          <p className="text-sm text-muted">Un Atajo lee cada mañana tu sueño, FC en reposo, VFC, peso y pasos de la app Salud y los copia. Luego aquí pulsas «Pegar de Salud».</p>
           <div className="grid grid-cols-2 gap-2">
             <Link to="/metricas/atajo" className="btn btn-secondary">
               📖 Crear el Atajo

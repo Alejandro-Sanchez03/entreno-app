@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAjustes, useSesionesRango } from '../../db/repo'
 import { ESTADO_INFO, type Estado } from '../../domain/compliance'
@@ -5,6 +6,7 @@ import { addDays, diaMes, esFechaValida, inicioSemana, rangoSemana } from '../..
 import { formatDistancia, formatHoras } from '../../domain/format'
 import { DEPORTE_INFO } from '../../domain/sports'
 import { resumenSemana } from '../../domain/summary'
+import { Anillo } from '../../ui/Anillo'
 import { Cabecera, IconoDeporte, Pagina, PuntoEstado, useDeslizar, useHoy, Vacio } from '../../ui/comunes'
 
 const SEMANAS_HISTORICO = 8
@@ -39,14 +41,14 @@ export default function ResumenPage() {
         subtitulo={rangoSemana(lunes)}
         acciones={
           <div className="flex items-center gap-1">
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => ir(-1)} aria-label="Semana anterior">
-              ‹
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => ir(-1)} aria-label="Semana anterior">
+              <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => setParams({}, { replace: true })}>
+            <button className="btn btn-primary h-9 px-3.5 py-0" onClick={() => setParams({}, { replace: true })}>
               Hoy
             </button>
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => ir(1)} aria-label="Semana siguiente">
-              ›
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => ir(1)} aria-label="Semana siguiente">
+              <ChevronRight size={18} strokeWidth={2.5} />
             </button>
           </div>
         }
@@ -61,14 +63,32 @@ export default function ResumenPage() {
             </Vacio>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <Kpi etiqueta="Horas" valor={formatHoras(r.total.segHecho)} sub={`de ${formatHoras(r.total.segPlan)} · ${pctHoras} %`} />
-                <Kpi etiqueta="Sesiones" valor={`${r.total.sesionesHechas}/${r.total.sesionesPlan}`} sub={`${pctSesiones} % hechas`} />
-              </div>
+              <section className="hero p-5">
+                <div className="flex items-center gap-5">
+                  <Anillo valor={r.total.segPlan ? r.total.segHecho / r.total.segPlan : 0} tam={112}>
+                    <span className="num text-2xl font-black">{pctHoras}%</span>
+                    <span className="text-[9px] font-bold tracking-wider text-white/60 uppercase">del plan</span>
+                  </Anillo>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div>
+                      <p className="text-[11px] font-extrabold tracking-wider text-white/60 uppercase">Horas</p>
+                      <p className="num text-3xl leading-none font-black">{formatHoras(r.total.segHecho)}</p>
+                      <p className="num text-xs text-white/60">de {formatHoras(r.total.segPlan)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-extrabold tracking-wider text-white/60 uppercase">Sesiones</p>
+                      <p className="num text-xl leading-none font-black">
+                        {r.total.sesionesHechas}
+                        <span className="text-white/50">/{r.total.sesionesPlan}</span> <span className="text-xs font-bold text-lime">{pctSesiones}%</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
 
               <section className="card p-4">
-                <h2 className="mb-3 text-sm font-bold text-muted uppercase">Cumplimiento</h2>
-                <div className="flex h-3 overflow-hidden rounded-full bg-surface-2">
+                <h2 className="titulo-seccion mb-3">Cumplimiento</h2>
+                <div className="flex h-4 gap-0.5 overflow-hidden rounded-full bg-surface-2">
                   {(['verde', 'amarillo', 'rojo', 'pendiente'] as Estado[]).map((e) =>
                     r.estados[e] ? <div key={e} style={{ width: `${(r.estados[e] / r.total.sesionesPlan) * 100}%`, background: ESTADO_INFO[e].color }} /> : null,
                   )}
@@ -86,12 +106,12 @@ export default function ResumenPage() {
               </section>
 
               <section className="card space-y-4 p-4">
-                <h2 className="text-sm font-bold text-muted uppercase">Por deporte</h2>
+                <h2 className="titulo-seccion">Por deporte</h2>
                 {deportes.map((d) => (
                   <div key={d.deporte} className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <IconoDeporte deporte={d.deporte} tam="sm" />
-                      <span className="flex-1 font-semibold">{DEPORTE_INFO[d.deporte].nombre}</span>
+                      <span className="flex-1 font-extrabold tracking-tight">{DEPORTE_INFO[d.deporte].nombre}</span>
                       <span className="text-sm text-muted">
                         {d.sesionesHechas}/{d.sesionesPlan}
                       </span>
@@ -110,15 +130,15 @@ export default function ResumenPage() {
           )}
 
           <section className="card p-4">
-            <h2 className="mb-3 text-sm font-bold text-muted uppercase">Últimas {SEMANAS_HISTORICO} semanas (horas)</h2>
+            <h2 className="titulo-seccion mb-3">Últimas {SEMANAS_HISTORICO} semanas (horas)</h2>
             <div className="flex h-32 items-end gap-1.5">
               {historico.map((h) => (
                 <button key={h.lunes} onClick={() => setParams({ semana: h.lunes }, { replace: true })} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                   <div className="relative flex w-full flex-1 items-end justify-center">
                     <div className="absolute bottom-0 w-full rounded-t-md bg-surface-2" style={{ height: `${(h.total.segPlan / maxHist) * 100}%` }} />
-                    <div className={`relative w-2/3 rounded-t-md ${h.lunes === lunes ? 'bg-primary' : 'bg-primary/50'}`} style={{ height: `${(h.total.segHecho / maxHist) * 100}%` }} />
+                    <div className={`relative w-2/3 rounded-t-md ${h.lunes === lunes ? 'bg-lime' : 'bg-ink/70'}`} style={{ height: `${(h.total.segHecho / maxHist) * 100}%` }} />
                   </div>
-                  <span className={`text-[10px] ${h.lunes === lunes ? 'font-bold text-primary' : 'text-muted'}`}>{diaMes(h.lunes)}</span>
+                  <span className={`text-[10px] ${h.lunes === lunes ? 'font-extrabold text-ink' : 'text-muted'}`}>{diaMes(h.lunes)}</span>
                 </button>
               ))}
             </div>
@@ -130,24 +150,14 @@ export default function ResumenPage() {
   )
 }
 
-function Kpi({ etiqueta, valor, sub }: { etiqueta: string; valor: string; sub: string }) {
-  return (
-    <div className="card p-4">
-      <p className="text-xs font-bold text-muted uppercase">{etiqueta}</p>
-      <p className="text-2xl font-black">{valor}</p>
-      <p className="text-xs text-muted">{sub}</p>
-    </div>
-  )
-}
-
 function Barra({ etiqueta, valor, max, color, suave, texto }: { etiqueta: string; valor: number; max: number; color: string; suave?: boolean; texto: string }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="w-10 text-muted">{etiqueta}</span>
-      <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full" style={{ width: `${(valor / max) * 100}%`, background: color, opacity: suave ? 0.35 : 1 }} />
       </div>
-      <span className="w-12 text-right font-semibold">{texto}</span>
+      <span className="num w-12 text-right font-bold">{texto}</span>
     </div>
   )
 }

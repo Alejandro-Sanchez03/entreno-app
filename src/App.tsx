@@ -1,3 +1,4 @@
+import { CalendarDays, ChartColumn, HeartPulse, LayoutGrid, Sun } from 'lucide-react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
 import AjustesPage from './features/ajustes/AjustesPage'
 import CalendarioPage from './features/calendario/CalendarioPage'
@@ -16,26 +17,28 @@ import SesionFormPage from './features/sesion/SesionFormPage'
 import SesionPage from './features/sesion/SesionPage'
 
 const TABS = [
-  { to: '/', icono: '☀️', nombre: 'Hoy', end: true },
-  { to: '/calendario', icono: '📅', nombre: 'Calendario' },
-  { to: '/resumen', icono: '📊', nombre: 'Resumen' },
-  { to: '/metricas', icono: '❤️', nombre: 'Métricas' },
-  { to: '/mas', icono: '☰', nombre: 'Más' },
+  { to: '/', Icono: Sun, nombre: 'Hoy', end: true },
+  { to: '/calendario', Icono: CalendarDays, nombre: 'Calendario' },
+  { to: '/resumen', Icono: ChartColumn, nombre: 'Resumen' },
+  { to: '/metricas', Icono: HeartPulse, nombre: 'Métricas' },
+  { to: '/mas', Icono: LayoutGrid, nombre: 'Más' },
 ]
 
 function BarraInferior() {
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {TABS.map((t) => (
-          <li key={t.to}>
+    <nav className="pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3">
+      <ul className="pointer-events-auto mx-auto mb-3 grid max-w-md grid-cols-5 rounded-full border border-white/10 bg-hero/90 p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.55)] backdrop-blur-xl">
+        {TABS.map(({ to, Icono, nombre, end }) => (
+          <li key={to}>
             <NavLink
-              to={t.to}
-              end={t.end}
-              className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-primary' : 'text-muted'}`}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-bold transition-colors ${isActive ? 'bg-lime text-lime-ink' : 'text-white/60 active:text-white'}`
+              }
             >
-              <span className="text-xl leading-none">{t.icono}</span>
-              {t.nombre}
+              <Icono size={20} strokeWidth={2.3} />
+              {nombre}
             </NavLink>
           </li>
         ))}

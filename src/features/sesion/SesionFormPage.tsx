@@ -9,6 +9,7 @@ import { DEPORTES, type Sesion } from '../../domain/types'
 import { Cabecera, Pagina, useHoy } from '../../ui/comunes'
 import { Campo, CampoDuracion, CampoNumero } from '../../ui/campos'
 import { EditorPasos } from './EditorPasos'
+import { GlifoDeporte } from '../../ui/iconos'
 
 export default function SesionFormPage() {
   const { id } = useParams()
@@ -62,10 +63,12 @@ function Formulario({ inicial }: { inicial?: Sesion }) {
               key={d}
               type="button"
               onClick={() => set({ deporte: d })}
-              className={`flex flex-col items-center gap-1 rounded-xl border py-2 text-xs font-semibold ${s.deporte === d ? 'border-transparent ring-2' : 'border-line bg-surface'}`}
+              className={`flex flex-col items-center gap-1.5 rounded-2xl border py-3 text-xs font-bold ${s.deporte === d ? 'border-transparent ring-2' : 'border-line bg-surface'}`}
               style={s.deporte === d ? { background: `color-mix(in srgb, ${DEPORTE_INFO[d].color} 18%, transparent)`, ['--tw-ring-color' as string]: DEPORTE_INFO[d].color } : undefined}
             >
-              <span className="text-2xl">{DEPORTE_INFO[d].icono}</span>
+              <span style={{ color: DEPORTE_INFO[d].color }}>
+                <GlifoDeporte deporte={d} size={24} />
+              </span>
               {DEPORTE_INFO[d].nombre}
             </button>
           ))}

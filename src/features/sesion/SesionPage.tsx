@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { borrarSesion, guardarSesion, useAjustes, useSesion } from '../../db/repo'
@@ -7,8 +8,9 @@ import { formatDistancia, formatDuracion, formatRitmo, unidadRitmo } from '../..
 import { distanciaPlan, duracionPlan } from '../../domain/plan'
 import { DEPORTE_INFO, RPE_DESCRIPCION, SENSACIONES } from '../../domain/sports'
 import { zonaDeFC, zonasDeporte } from '../../domain/zones'
-import { Cabecera, Confirmar, IconoDeporte, Pagina, PuntoEstado, useHoy, Vacio } from '../../ui/comunes'
-import { ListaPasos, PerfilIntensidad } from '../../ui/sesion'
+import { Cabecera, Confirmar, Pagina, useHoy, Vacio } from '../../ui/comunes'
+import { GlifoDeporte } from '../../ui/iconos'
+import { InsigniaEstado, ListaPasos, PerfilIntensidad } from '../../ui/sesion'
 import { MarcarHecha } from './MarcarHecha'
 
 export default function SesionPage() {
@@ -55,23 +57,42 @@ export default function SesionPage() {
         }
       />
       <Pagina>
-        <section className="card space-y-4 p-4">
+        <section
+          className="hero space-y-4 p-5"
+          style={{ background: `radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, ${info.color} 45%, transparent), transparent 60%), linear-gradient(150deg, var(--color-hero), var(--color-hero-2))` }}
+        >
           <div className="flex items-center gap-3">
-            <IconoDeporte deporte={s.deporte} tam="lg" />
-            <div className="grid flex-1 grid-cols-2 gap-2">
-              <Dato etiqueta="Duración" valor={formatDuracion(dur)} />
-              <Dato etiqueta="Distancia" valor={formatDistancia(dist, s.deporte)} />
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: info.color }}>
+              <GlifoDeporte deporte={s.deporte} size={26} />
+            </span>
+            <div>
+              <p className="text-[11px] font-extrabold tracking-wider text-white/60 uppercase">{info.nombre}</p>
+              <p className="text-sm font-semibold text-white/80">{diaLargo(s.fecha)}</p>
             </div>
           </div>
-          <PerfilIntensidad pasos={s.pasos} deporte={s.deporte} ajustes={ajustes} />
-          {s.descripcion && <p className="text-sm whitespace-pre-wrap">{s.descripcion}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Duración</p>
+              <p className="num text-3xl leading-tight font-black">{formatDuracion(dur)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Distancia</p>
+              <p className="num text-3xl leading-tight font-black">{formatDistancia(dist, s.deporte)}</p>
+            </div>
+          </div>
+          {s.pasos.length > 0 && (
+            <div className="rounded-xl bg-white/5 p-2">
+              <PerfilIntensidad pasos={s.pasos} deporte={s.deporte} ajustes={ajustes} alto={56} mini />
+            </div>
+          )}
+          {s.descripcion && <p className="text-sm whitespace-pre-wrap text-white/80">{s.descripcion}</p>}
         </section>
 
         <section className="card p-4">
           <div className="flex items-center gap-3">
-            <PuntoEstado estado={estado} tam={14} />
+            <InsigniaEstado estado={estado} ratio={r?.hecho ? ratio : null} tam={40} />
             <div className="flex-1">
-              <p className="font-bold">{ESTADO_INFO[estado].nombre}</p>
+              <p className="font-extrabold tracking-tight">{ESTADO_INFO[estado].nombre}</p>
               {r?.hecho && ratio != null && <p className="text-sm text-muted">{Math.round(ratio * 100)} % de lo planificado</p>}
             </div>
             {r?.hecho ? (
@@ -79,8 +100,8 @@ export default function SesionPage() {
                 Editar
               </button>
             ) : (
-              <button className="btn btn-primary" onClick={() => setMarcando(true)}>
-                ✓ Marcar como hecha
+              <button className="btn btn-lima" onClick={() => setMarcando(true)}>
+                <Check size={16} strokeWidth={3} /> Hecha
               </button>
             )}
           </div>
@@ -109,7 +130,7 @@ export default function SesionPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-sm font-bold text-muted uppercase">Pasos</h2>
+          <h2 className="titulo-seccion px-1">Pasos</h2>
           {s.pasos.length ? (
             <ListaPasos pasos={s.pasos} deporte={s.deporte} ajustes={ajustes} />
           ) : (
@@ -169,8 +190,8 @@ export default function SesionPage() {
 function Dato({ etiqueta, valor, sub }: { etiqueta: string; valor: string; sub?: string }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold text-muted uppercase">{etiqueta}</p>
-      <p className="font-bold">{valor}</p>
+      <p className="text-[10px] font-extrabold tracking-wider text-muted uppercase">{etiqueta}</p>
+      <p className="num font-extrabold">{valor}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   )

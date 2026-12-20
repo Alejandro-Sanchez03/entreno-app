@@ -9,6 +9,7 @@ import { parsearPlan } from '../../domain/planSchema'
 import { DEPORTE_INFO } from '../../domain/sports'
 import type { Evento, NotaDia, Sesion } from '../../domain/types'
 import { Cabecera, Pagina } from '../../ui/comunes'
+import { GlifoDeporte } from '../../ui/iconos'
 
 type Paso = { fase: 'elegir' } | { fase: 'errores'; errores: string[] } | { fase: 'vista'; cambios: CambiosPlan } | { fase: 'hecho'; n: number }
 
@@ -203,7 +204,9 @@ function LineaSesion({ c }: { c: Cambio<Sesion> }) {
       <div className="flex items-center gap-2">
         <Etiqueta tipo={c.tipo} />
         <span className="text-muted">{diaMes(s.fecha)}</span>
-        <span>{DEPORTE_INFO[s.deporte].icono}</span>
+        <span style={{ color: DEPORTE_INFO[s.deporte].color }}>
+          <GlifoDeporte deporte={s.deporte} size={16} />
+        </span>
         <span className="truncate font-semibold">{s.titulo}</span>
       </div>
       <p className="text-xs text-muted">

@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { estadoCumplimiento, ratioCumplimiento } from '../domain/compliance'
+import { Check, Route, Timer, X } from 'lucide-react'
+import { ESTADO_INFO, estadoCumplimiento, ratioCumplimiento, type Estado } from '../domain/compliance'
 import { describirDuracion, describirObjetivo } from '../domain/describe'
 import { formatDistancia, formatDuracion } from '../domain/format'
 import { aplanarPasos, distanciaPlan, duracionPlan, estimarPasos, intensidadPaso } from '../domain/plan'
-import { TIPO_PASO_INFO } from '../domain/sports'
+import { DEPORTE_INFO, TIPO_PASO_INFO } from '../domain/sports'
 import type { Ajustes, Deporte, Paso, Sesion } from '../domain/types'
 import { zonasDeporte } from '../domain/zones'
-import { IconoDeporte, PuntoEstado } from './comunes'
+import { IconoDeporte } from './comunes'
 
 export function resumenPlan(s: Sesion): string {
   const partes = [duracionPlan(s), distanciaPlan(s)]
@@ -18,31 +19,63 @@ export function resumenPlan(s: Sesion): string {
 export function TarjetaSesion({ s, hoy, ajustes, compacta }: { s: Sesion; hoy: string; ajustes?: Ajustes; compacta?: boolean }) {
   const estado = estadoCumplimiento(s, hoy, ajustes)
   const ratio = s.realizado?.hecho ? ratioCumplimiento(s) : null
+  const dur = duracionPlan(s)
+  const dist = distanciaPlan(s)
+  const hecha = !!s.realizado?.hecho
   return (
-    <Link to={`/sesion/${s.id}`} className={`card flex items-center gap-3 ${compacta ? 'px-3 py-2' : 'p-3'} active:bg-surface-2`}>
+    <Link
+      to={`/sesion/${s.id}`}
+      className={`card relative flex items-center gap-3 overflow-hidden transition active:scale-[0.99] ${compacta ? 'px-3 py-2.5' : 'p-3.5'}`}
+    >
+      <span className="absolute inset-y-0 left-0 w-1" style={{ background: DEPORTE_INFO[s.deporte].color }} />
       <IconoDeporte deporte={s.deporte} tam={compacta ? 'sm' : 'md'} />
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-semibold ${compacta ? 'text-sm' : ''}`}>{s.titulo}</p>
-        <p className="truncate text-xs text-muted">
-          {resumenPlan(s)}
-          {s.realizado?.hecho && (
-            <>
-              {' '}
-              · hecho {s.realizado.duracionSeg ? formatDuracion(s.realizado.duracionSeg) : '✓'}
-              {ratio != null && ratio > 0 && ` (${Math.round(ratio * 100)} %)`}
-            </>
+        <p className={`truncate font-bold tracking-tight ${compacta ? 'text-sm' : 'text-[15px]'} ${hecha ? 'text-muted line-through decoration-2' : ''}`}>{s.titulo}</p>
+        <div className="mt-0.5 flex items-center gap-3 text-xs font-medium text-muted">
+          {dur != null && (
+            <span className="num inline-flex items-center gap-1">
+              <Timer size={12} strokeWidth={2.5} />
+              {formatDuracion(dur)}
+            </span>
           )}
-        </p>
+          {dist != null && (
+            <span className="num inline-flex items-center gap-1">
+              <Route size={12} strokeWidth={2.5} />
+              {formatDistancia(dist, s.deporte)}
+            </span>
+          )}
+          {dur == null && dist == null && <span>Sin duración</span>}
+        </div>
+        {!compacta && s.pasos.length > 0 && (
+          <div className="mt-2">
+            <PerfilIntensidad pasos={s.pasos} deporte={s.deporte} ajustes={ajustes} alto={16} mini />
+          </div>
+        )}
       </div>
-      <PuntoEstado estado={estado} tam={compacta ? 10 : 12} />
+      <InsigniaEstado estado={estado} ratio={ratio} />
     </Link>
+  )
+}
+
+/** Insignia redonda: check si está cumplida, % si es parcial, punto si está pendiente. */
+export function InsigniaEstado({ estado, ratio, tam = 30 }: { estado: Estado; ratio: number | null; tam?: number }) {
+  const color = ESTADO_INFO[estado].color
+  if (estado === 'pendiente') return <span className="shrink-0 rounded-full border-2 border-dashed border-line" style={{ width: tam, height: tam }} title="Pendiente" />
+  return (
+    <span
+      className="num flex shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
+      style={{ width: tam, height: tam, background: color }}
+      title={ESTADO_INFO[estado].nombre}
+    >
+      {estado === 'verde' ? <Check size={tam * 0.55} strokeWidth={3.2} /> : estado === 'rojo' && !ratio ? <X size={tam * 0.5} strokeWidth={3.2} /> : ratio != null ? `${Math.round(ratio * 100)}` : '·'}
+    </span>
   )
 }
 
 const COLOR_ZONA = ['var(--color-z1)', 'var(--color-z2)', 'var(--color-z3)', 'var(--color-z4)', 'var(--color-z5)']
 
 /** Perfil gráfico de intensidad (ancho = duración, alto = intensidad). */
-export function PerfilIntensidad({ pasos, deporte, ajustes, alto = 64 }: { pasos: Paso[]; deporte: Deporte; ajustes?: Ajustes; alto?: number }) {
+export function PerfilIntensidad({ pasos, deporte, ajustes, alto = 64, mini }: { pasos: Paso[]; deporte: Deporte; ajustes?: Ajustes; alto?: number; mini?: boolean }) {
   const planos = aplanarPasos(pasos)
   if (!planos.length) return null
   const ref = { ritmoUmbral: deporte === 'natacion' ? ajustes?.cssNatacion : ajustes?.ritmoUmbralCarrera, ftp: ajustes?.ftp }
@@ -54,12 +87,12 @@ export function PerfilIntensidad({ pasos, deporte, ajustes, alto = 64 }: { pasos
   const total = items.reduce((a, b) => a + b.peso, 0)
   const inicios = items.map((_, i) => items.slice(0, i).reduce((a, b) => a + b.peso, 0))
   return (
-    <svg viewBox={`0 0 1000 ${alto}`} preserveAspectRatio="none" className="w-full rounded-lg bg-surface-2" style={{ height: alto }} aria-label="Perfil de intensidad">
+    <svg viewBox={`0 0 1000 ${alto}`} preserveAspectRatio="none" className={`w-full ${mini ? '' : 'rounded-xl bg-surface-2'}`} style={{ height: alto }} aria-label="Perfil de intensidad">
       {items.map((it, i) => {
         const x = (inicios[i] / total) * 1000
         const w = (it.peso / total) * 1000
         const h = (it.nivel / 5) * (alto - 4)
-        return <rect key={i} x={x + 0.5} y={alto - h} width={Math.max(1, w - 1)} height={h} rx={2} fill={COLOR_ZONA[Math.min(4, Math.max(0, Math.round(it.nivel) - 1))]} />
+        return <rect key={i} x={x + 0.5} y={alto - h} width={Math.max(1, w - 1)} height={h} rx={mini ? 1.5 : 3} fill={COLOR_ZONA[Math.min(4, Math.max(0, Math.round(it.nivel) - 1))]} />
       })}
     </svg>
   )
@@ -72,9 +105,9 @@ export function ListaPasos({ pasos, deporte, ajustes, nivel = 0 }: { pasos: Paso
       {pasos.map((p) => {
         if (p.tipo === 'repeticion') {
           return (
-            <li key={p.id} className="rounded-xl border border-dashed border-primary/50 bg-primary-soft/40 p-2.5">
-              <p className="mb-2 text-sm font-bold text-primary">
-                {p.veces} × {p.nota && <span className="font-normal text-muted">· {p.nota}</span>}
+            <li key={p.id} className="rounded-2xl border-2 border-dashed border-line p-2.5">
+              <p className="mb-2 text-sm font-extrabold">
+                <span className="mr-1 rounded-full bg-lime px-2 py-0.5 text-lime-ink">{p.veces}×</span> {p.nota && <span className="font-normal text-muted">· {p.nota}</span>}
               </p>
               <ListaPasos pasos={p.pasos ?? []} deporte={deporte} ajustes={ajustes} nivel={nivel + 1} />
             </li>
@@ -83,16 +116,16 @@ export function ListaPasos({ pasos, deporte, ajustes, nivel = 0 }: { pasos: Paso
         const obj = describirObjetivo(p.objetivo, deporte, zonas)
         const nivelI = p.objetivo?.tipo === 'zonaFC' ? Math.round((p.objetivo.desde + p.objetivo.hasta) / 2) : null
         return (
-          <li key={p.id} className="flex items-start gap-3 rounded-xl bg-surface-2 px-3 py-2">
-            <span className="mt-1 h-8 w-1.5 shrink-0 rounded-full" style={{ background: nivelI ? COLOR_ZONA[nivelI - 1] : 'var(--color-line)' }} />
+          <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5">
+            <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: nivelI ? COLOR_ZONA[nivelI - 1] : 'var(--color-line)' }} />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-muted uppercase">{TIPO_PASO_INFO[p.tipo]}</p>
-              <p className="font-semibold">{describirDuracion(p.duracion, deporte)}</p>
+              <p className="text-[10px] font-extrabold tracking-wider text-muted uppercase">{TIPO_PASO_INFO[p.tipo]}</p>
+              <p className="num font-bold">{describirDuracion(p.duracion, deporte)}</p>
               {p.nota && <p className="text-sm text-muted">{p.nota}</p>}
             </div>
             {obj && (
               <div className="text-right">
-                <p className="font-bold">{obj.principal}</p>
+                <p className="num font-extrabold">{obj.principal}</p>
                 {obj.secundario && <p className="text-xs text-muted">{obj.secundario}</p>}
               </div>
             )}

@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ChevronLeft, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ESTADO_INFO, type Estado } from '../domain/compliance'
 import { hoyISO } from '../domain/dates'
 import { DEPORTE_INFO } from '../domain/sports'
 import type { Deporte } from '../domain/types'
+import { GlifoDeporte } from './iconos'
 
 /** Fecha de hoy; se actualiza al volver a la app (por si cambia el día). */
 export function useHoy(): string {
@@ -23,16 +25,20 @@ export function useHoy(): string {
 export function Cabecera({ titulo, subtitulo, atras, acciones }: { titulo: ReactNode; subtitulo?: ReactNode; atras?: boolean; acciones?: ReactNode }) {
   const nav = useNavigate()
   return (
-    <header className="pt-safe sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
-      <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+    <header className="pt-safe sticky top-0 z-20 bg-bg/80 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex max-w-xl items-center gap-2 px-4 pt-3 pb-2">
         {atras && (
-          <button aria-label="Volver" onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} className="-ml-2 rounded-full p-2 text-xl leading-none text-primary">
-            ‹
+          <button
+            aria-label="Volver"
+            onClick={() => (history.length > 1 ? nav(-1) : nav('/'))}
+            className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface active:scale-95"
+          >
+            <ChevronLeft size={20} strokeWidth={2.5} />
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold">{titulo}</h1>
-          {subtitulo && <p className="truncate text-xs text-muted">{subtitulo}</p>}
+          <h1 className={`truncate font-extrabold tracking-tight ${atras ? 'text-lg' : 'text-2xl'}`}>{titulo}</h1>
+          {subtitulo && <p className="truncate text-xs font-medium text-muted">{subtitulo}</p>}
         </div>
         {acciones}
       </div>
@@ -41,20 +47,33 @@ export function Cabecera({ titulo, subtitulo, atras, acciones }: { titulo: React
 }
 
 export function Pagina({ children }: { children: ReactNode }) {
-  return <main className="mx-auto max-w-xl space-y-4 px-4 pt-4 pb-28">{children}</main>
+  return <main className="aparecer mx-auto max-w-xl space-y-4 px-4 pt-3 pb-32">{children}</main>
 }
 
 export function IconoDeporte({ deporte, tam = 'md' }: { deporte: Deporte; tam?: 'sm' | 'md' | 'lg' }) {
   const info = DEPORTE_INFO[deporte]
-  const cls = tam === 'sm' ? 'h-6 w-6 text-sm' : tam === 'lg' ? 'h-12 w-12 text-2xl' : 'h-9 w-9 text-lg'
+  const [cls, px] = tam === 'sm' ? ['h-7 w-7 rounded-lg', 15] : tam === 'lg' ? ['h-14 w-14 rounded-2xl', 28] : ['h-11 w-11 rounded-xl', 22]
   return (
     <span
       title={info.nombre}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full ${cls}`}
-      style={{ background: `color-mix(in srgb, ${info.color} 18%, transparent)` }}
+      className={`inline-flex shrink-0 items-center justify-center ${cls}`}
+      style={{ background: `color-mix(in srgb, ${info.color} 16%, transparent)`, color: info.color }}
     >
-      {info.icono}
+      <GlifoDeporte deporte={deporte} size={px} />
     </span>
+  )
+}
+
+/** Botón redondo de icono para cabeceras. */
+export function BotonIcono({ onClick, etiqueta, children, oscuro }: { onClick?: () => void; etiqueta: string; children: ReactNode; oscuro?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={etiqueta}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${oscuro ? 'bg-primary text-primary-ink' : 'border border-line bg-surface'}`}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -83,13 +102,16 @@ export function Hoja({ abierta, onCerrar, titulo, children }: { abierta: boolean
   if (!abierta) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={titulo}>
-      <div className="absolute inset-0 bg-black/40" onClick={onCerrar} />
-      <div className="pb-safe relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-surface shadow-xl sm:rounded-3xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-5 py-3">
-          <h2 className="text-base font-bold">{titulo}</h2>
-          <button onClick={onCerrar} className="rounded-full px-2 text-2xl leading-none text-muted" aria-label="Cerrar">
-            ×
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onCerrar} />
+      <div className="pb-safe aparecer relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-surface shadow-2xl sm:rounded-[2rem]">
+        <div className="sticky top-0 z-10 bg-surface px-5 pt-2 pb-3">
+          <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" />
+          <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold tracking-tight">{titulo}</h2>
+          <button onClick={onCerrar} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-muted" aria-label="Cerrar">
+            <X size={18} strokeWidth={2.5} />
           </button>
+          </div>
         </div>
         <div className="p-5">{children}</div>
       </div>
@@ -131,9 +153,9 @@ export function Confirmar({
 
 export function Vacio({ icono, titulo, children }: { icono: string; titulo: string; children?: ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-8 text-center">
-      <span className="text-3xl">{icono}</span>
-      <p className="font-semibold">{titulo}</p>
+    <div className="flex flex-col items-center gap-2 rounded-[1.25rem] border border-dashed border-line px-6 py-8 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-3xl">{icono}</span>
+      <p className="font-extrabold">{titulo}</p>
       {children && <div className="text-sm text-muted">{children}</div>}
     </div>
   )
@@ -141,12 +163,12 @@ export function Vacio({ icono, titulo, children }: { icono: string; titulo: stri
 
 export function Segmentado<T extends string>({ opciones, valor, onChange }: { opciones: { id: T; nombre: string }[]; valor: T; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-xl bg-surface-2 p-1">
+    <div className="inline-flex rounded-full bg-surface-2 p-1">
       {opciones.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${valor === o.id ? 'bg-primary text-primary-ink shadow-sm' : 'text-muted'}`}
+          className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${valor === o.id ? 'bg-primary text-primary-ink shadow-sm' : 'text-muted'}`}
         >
           {o.nombre}
         </button>

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAjustes, useEventos, useSesionesRango } from '../../db/repo'
 import { addDays, diaLargo, diasEntre, esFechaValida, inicioSemana, textoCuentaAtras } from '../../domain/dates'
@@ -27,11 +28,11 @@ export default function DiaPage() {
         subtitulo={fecha === hoy ? 'Hoy' : textoCuentaAtras(diasEntre(hoy, fecha)).replace('Faltan', 'Dentro de')}
         acciones={
           <div className="flex gap-1">
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => ir(-1)} aria-label="Día anterior">
-              ‹
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => ir(-1)} aria-label="Día anterior">
+              <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
-            <button className="btn btn-secondary px-3 py-1.5" onClick={() => ir(1)} aria-label="Día siguiente">
-              ›
+            <button className="btn btn-secondary h-9 w-9 p-0" onClick={() => ir(1)} aria-label="Día siguiente">
+              <ChevronRight size={18} strokeWidth={2.5} />
             </button>
           </div>
         }
@@ -39,9 +40,9 @@ export default function DiaPage() {
       <div {...deslizar}>
         <Pagina>
           {eventos?.map((e) => (
-            <div key={e.id} className="card bg-primary p-4 text-primary-ink">
-              <p className="text-xs font-bold uppercase opacity-80">Evento · Prioridad {e.prioridad}</p>
-              <p className="text-lg font-bold">🏁 {e.nombre}</p>
+            <div key={e.id} className="rounded-[1.5rem] bg-lime p-4 text-lime-ink">
+              <p className="text-[11px] font-extrabold tracking-wider uppercase opacity-70">Evento · Prioridad {e.prioridad}</p>
+              <p className="text-lg font-extrabold tracking-tight">🏁 {e.nombre}</p>
             </div>
           ))}
           <section className="space-y-2">

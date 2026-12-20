@@ -6,6 +6,7 @@ import { DEPORTES, type Ajustes, type ConfigZonas, type Deporte, type MetodoZona
 import { calcularZonas, METODOS, NOMBRES_ZONAS, tablaPorcentajes } from '../../domain/zones'
 import { Cabecera, Pagina } from '../../ui/comunes'
 import { Campo, CampoNumero } from '../../ui/campos'
+import { GlifoDeporte } from '../../ui/iconos'
 
 export default function AjustesPage() {
   const a = useAjustes()
@@ -65,9 +66,11 @@ function Formulario({ inicial }: { inicial: Ajustes }) {
               <button
                 key={d}
                 onClick={() => setDeporte(d)}
-                className={`flex flex-col items-center rounded-xl py-2 text-xs font-semibold ${deporte === d ? 'bg-primary-soft ring-2 ring-primary' : 'bg-surface-2'}`}
+                className={`flex flex-col items-center gap-1 rounded-2xl py-2.5 text-xs font-bold ${deporte === d ? 'bg-surface ring-2 ring-ink' : 'bg-surface-2'}`}
               >
-                <span className="text-xl">{DEPORTE_INFO[d].icono}</span>
+                <span style={{ color: DEPORTE_INFO[d].color }}>
+                  <GlifoDeporte deporte={d} size={22} />
+                </span>
                 {DEPORTE_INFO[d].nombre}
               </button>
             ))}

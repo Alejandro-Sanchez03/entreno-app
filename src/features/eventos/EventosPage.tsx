@@ -6,6 +6,7 @@ import { DEPORTE_INFO } from '../../domain/sports'
 import { DEPORTES, type Evento, type Prioridad } from '../../domain/types'
 import { Cabecera, Confirmar, Hoja, Pagina, useHoy, Vacio } from '../../ui/comunes'
 import { Campo } from '../../ui/campos'
+import { GlifoDeporte } from '../../ui/iconos'
 
 export default function EventosPage() {
   const hoy = useHoy()
@@ -44,21 +45,27 @@ export default function EventosPage() {
 
 function TarjetaEvento({ e, hoy, onClick }: { e: Evento; hoy: string; onClick: () => void }) {
   const dias = diasEntre(hoy, e.fecha)
-  const icono = e.deporte && e.deporte !== 'otro' ? DEPORTE_INFO[e.deporte].icono : '🏁'
   return (
-    <button onClick={onClick} className={`card flex w-full items-center gap-4 p-4 text-left ${dias < 0 ? 'opacity-60' : ''}`}>
-      <div className="w-16 text-center">
-        <p className="text-3xl leading-none font-black text-primary">{Math.abs(dias)}</p>
-        <p className="text-[10px] font-bold text-muted uppercase">{dias < 0 ? 'días atrás' : 'días'}</p>
+    <button onClick={onClick} className={`card flex w-full items-center gap-4 p-3 text-left ${dias < 0 ? 'opacity-60' : ''}`}>
+      <div className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl ${e.prioridad === 'A' && dias >= 0 ? 'bg-lime text-lime-ink' : 'bg-surface-2'}`}>
+        <p className="num text-2xl leading-none font-black">{Math.abs(dias)}</p>
+        <p className="text-[9px] font-extrabold tracking-wider uppercase opacity-70">{dias < 0 ? 'atrás' : 'días'}</p>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold">
-          {icono} {e.nombre}
+        <p className="flex items-center gap-1.5 truncate font-extrabold tracking-tight">
+          {e.deporte && e.deporte !== 'otro' ? (
+            <span style={{ color: DEPORTE_INFO[e.deporte].color }}>
+              <GlifoDeporte deporte={e.deporte} size={16} />
+            </span>
+          ) : (
+            '🏁'
+          )}{' '}
+          {e.nombre}
         </p>
         <p className="text-sm text-muted">{fechaLarga(e.fecha)}</p>
         <p className="text-xs text-muted">{textoCuentaAtras(dias)}</p>
       </div>
-      <span className={`chip ${e.prioridad === 'A' ? 'bg-primary text-primary-ink' : 'bg-surface-2 text-ink'}`}>{e.prioridad}</span>
+      <span className={`chip h-7 w-7 justify-center p-0 ${e.prioridad === 'A' ? 'bg-primary text-primary-ink' : 'bg-surface-2 text-ink'}`}>{e.prioridad}</span>
     </button>
   )
 }
