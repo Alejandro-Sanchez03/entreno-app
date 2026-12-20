@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { guardarSesion } from '../../db/repo'
+import { ESTADO_INFO, estadoCumplimiento, ratioCumplimiento } from '../../domain/compliance'
+import { distanciaPlan, duracionPlan } from '../../domain/plan'
+import { RPE_DESCRIPCION, SENSACIONES } from '../../domain/sports'
+import type { Ajustes, Realizado, Sesion } from '../../domain/types'
+import { Hoja, PuntoEstado } from '../../ui/comunes'
+import { Campo, CampoDuracion, CampoNumero } from '../../ui/campos'
+
+export function MarcarHecha(props: { s: Sesion; abierta: boolean; onCerrar: () => void; ajustes?: Ajustes }) {
+  if (!props.abierta) return null
+  return <Formulario {...props} />
+}
+
+function Formulario({ s, onCerrar, ajustes }: { s: Sesion; onCerrar: () => void; ajustes?: Ajustes }) {
+  const previo = s.realizado
+  const natacion = s.deporte === 'natacion'
+  const [r, setR] = useState<Omit<Realizado, 'registrado' | 'hecho'>>(() => ({
+    duracionSeg: previo?.duracionSeg ?? duracionPlan(s),
+    distanciaM: previo?.distanciaM ?? distanciaPlan(s),
+    fcMedia: previo?.fcMedia,
+    rpe: previo?.rpe,
+    sensaciones: previo?.sensaciones,
+    notas: previo?.notas ?? '',
+  }))
+  const set = (p: Partial<typeof r>) => setR((x) => ({ ...x, ...p }))
+
+  const simulada: Sesion = { ...s, realizado: { ...r, hecho: true, registrado: '' } }
+  const estado = estadoCumplimiento(simulada, '9999-12-31', ajustes)
+  const ratio = ratioCumplimiento(simulada)
+
+  async function guardar() {
+    const limpio: Realizado = { hecho: true, registrado: new Date().toISOString() }
+    if (r.duracionSeg) limpio.duracionSeg = r.duracionSeg
+    if (r.distanciaM) limpio.distanciaM = r.distanciaM
+    if (r.fcMedia) limpio.fcMedia = r.fcMedia
+    if (r.rpe) limpio.rpe = r.rpe
+    if (r.sensaciones) limpio.sensaciones = r.sensaciones
+    if (r.notas?.trim()) limpio.notas = r.notas.trim()
+    await guardarSesion({ ...s, realizado: limpio })
+    onCerrar()
+  }
+
+  return (
+    <Hoja abierta onCerrar={onCerrar} titulo={previo?.hecho ? 'Editar lo realizado' : 'Marcar como hecha'}>
+      <div className="space-y-5">
+        <Campo etiqueta="Tiempo total">
+          <CampoDuracion valor={r.duracionSeg} onChange={(v) => set({ duracionSeg: v })} />
+        </Campo>
+        <div className="grid grid-cols-2 gap-3">
+          {s.deporte !== 'fuerza' && (
+            <Campo etiqueta={natacion ? 'Distancia (m)' : 'Distancia (km)'}>
+              <CampoNumero
+                decimales={!natacion}
+                valor={r.distanciaM != null ? (natacion ? r.distanciaM : r.distanciaM / 1000) : undefined}
+                onChange={(v) => set({ distanciaM: v == null ? undefined : natacion ? v : Math.round(v * 1000) })}
+              />
+            </Campo>
+          )}
+          <Campo etiqueta="FC media (lpm)">
+            <CampoNumero valor={r.fcMedia} onChange={(v) => set({ fcMedia: v })} placeholder="Opcional" />
+          </Campo>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+          <PuntoEstado estado={estado} />
+          <span className="font-semibold">{ESTADO_INFO[estado].nombre}</span>
+          {ratio != null && <span className="text-muted">· {Math.round(ratio * 100)} % de lo planificado</span>}
+        </div>
+
+        <Campo etiqueta="Esfuerzo percibido (RPE)" ayuda={r.rpe ? `${r.rpe} · ${RPE_DESCRIPCION[r.rpe]}` : 'Del 1 (muy suave) al 10 (máximo)'}>
+          <div className="grid grid-cols-10 gap-1">
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => set({ rpe: r.rpe === n ? undefined : n })}
+                className={`aspect-square rounded-lg text-sm font-bold transition ${r.rpe === n ? 'text-white' : 'bg-surface-2 text-ink'}`}
+                style={r.rpe === n ? { background: `hsl(${130 - n * 13} 70% 42%)` } : undefined}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </Campo>
+
+        <Campo etiqueta="Sensaciones">
+          <div className="grid grid-cols-5 gap-2">
+            {SENSACIONES.map((x) => (
+              <button
+                key={x.valor}
+                type="button"
+                onClick={() => set({ sensaciones: r.sensaciones === x.valor ? undefined : x.valor })}
+                className={`flex flex-col items-center rounded-xl py-2 transition ${r.sensaciones === x.valor ? 'bg-primary-soft ring-2 ring-primary' : 'bg-surface-2'}`}
+              >
+                <span className="text-2xl">{x.icono}</span>
+                <span className="text-[10px] font-semibold text-muted">{x.nombre}</span>
+              </button>
+            ))}
+          </div>
+        </Campo>
+
+        <Campo etiqueta="Notas">
+          <textarea rows={3} className="input" placeholder="¿Cómo ha ido? Molestias, clima, material…" value={r.notas} onChange={(e) => set({ notas: e.target.value })} />
+        </Campo>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button className="btn btn-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button className="btn btn-primary" onClick={guardar}>
+            Guardar
+          </button>
+        </div>
+      </div>
+    </Hoja>
+  )
+}

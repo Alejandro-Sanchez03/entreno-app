@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "eventos": [
+    { "nombre": "Media maratón", "fecha": "2027-03-14", "deporte": "carrera", "prioridad": "A" },
+    { "nombre": "Travesía a nado 2 km", "fecha": "2027-06-20", "deporte": "natacion", "prioridad": "B" }
+  ],
+  "sesiones": [
+    {
+      "fecha": "2026-12-21",
+      "deporte": "carrera",
+      "titulo": "Rodaje suave",
+      "descripcion": "Conversacional, sin mirar el ritmo.",
+      "pasos": [
+        { "tipo": "activo", "duracion": { "min": 45 }, "objetivo": { "zonaFC": 2 } }
+      ]
+    },
+    {
+      "fecha": "2026-12-22",
+      "deporte": "natacion",
+      "titulo": "Técnica + series de 100",
+      "pasos": [
+        { "tipo": "calentamiento", "duracion": { "m": 400 }, "objetivo": { "rpe": 3 }, "nota": "200 crol + 200 estilos" },
+        { "tipo": "repeticion", "veces": 4, "pasos": [
+          { "tipo": "intervalo", "duracion": { "m": 50 }, "nota": "Ejercicio de técnica: punto muerto" },
+          { "tipo": "descanso", "duracion": { "seg": 20 } }
+        ] },
+        { "tipo": "repeticion", "veces": 8, "pasos": [
+          { "tipo": "intervalo", "duracion": { "m": 100 }, "objetivo": { "ritmo": ["1:50", "1:55"] } },
+          { "tipo": "descanso", "duracion": { "seg": 15 } }
+        ] },
+        { "tipo": "enfriamiento", "duracion": { "m": 200 } }
+      ]
+    },
+    {
+      "fecha": "2026-12-23",
+      "deporte": "carrera",
+      "titulo": "Series 6×1 km",
+      "pasos": [
+        { "tipo": "calentamiento", "duracion": { "min": 15 }, "objetivo": { "zonaFC": [1, 2] } },
+        { "tipo": "repeticion", "veces": 6, "pasos": [
+          { "tipo": "intervalo", "duracion": { "km": 1 }, "objetivo": { "ritmo": ["4:05", "4:15"] } },
+          { "tipo": "recuperacion", "duracion": { "seg": 90 }, "objetivo": { "zonaFC": 1 } }
+        ] },
+        { "tipo": "enfriamiento", "duracion": { "min": 10 }, "objetivo": { "zonaFC": 1 } }
+      ]
+    },
+    {
+      "fecha": "2026-12-24",
+      "deporte": "fuerza",
+      "titulo": "Fuerza general",
+      "duracion": { "min": 45 },
+      "pasos": [
+        { "tipo": "calentamiento", "duracion": { "min": 10 }, "nota": "Movilidad + activación" },
+        { "tipo": "activo", "duracion": "abierto", "nota": "Sentadilla 4×8 · 60 kg" },
+        { "tipo": "activo", "duracion": "abierto", "nota": "Peso muerto rumano 3×10 · 50 kg" },
+        { "tipo": "activo", "duracion": "abierto", "nota": "Zancadas 3×10 por pierna" },
+        { "tipo": "activo", "duracion": "abierto", "nota": "Plancha 3×45 s" }
+      ]
+    },
+    {
+      "fecha": "2026-12-26",
+      "deporte": "bici",
+      "titulo": "Fondo en bici",
+      "distancia": { "km": 60 },
+      "pasos": [
+        { "tipo": "activo", "duracion": { "h": 2, "min": 15 }, "objetivo": { "zonaFC": 2 } }
+      ]
+    }
+  ],
+  "notasDia": [
+    { "fecha": "2026-12-25", "texto": "Navidad: descanso" }
+  ]
+}
