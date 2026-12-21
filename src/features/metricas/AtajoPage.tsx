@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Cabecera, Pagina } from '../../ui/comunes'
 
 const PLANTILLA = `entreno
-sueno=[Sueño]
+[Sueño]
 fcr=[FC reposo]
 vfc=[VFC]
 peso=[Peso]
@@ -49,13 +49,21 @@ export default function AtajoPage() {
             </p>
           </Paso>
 
-          <Paso n={2} titulo="Sueño de anoche">
+          <Paso n={2} titulo="Sueño de anoche (tramo a tramo)">
             <p>
-              Añade <B>Buscar muestras de salud</B>: tipo <B>Análisis del sueño</B>, fecha de inicio <B>en los últimos 1 día</B>, y si te deja filtrar por valor, que <B>no sea</B> «En cama» ni «Despierto».
+              Añade <B>Buscar muestras médicas</B>: tipo <B>Sueño</B>, fecha de inicio <B>en los últimos 1 día</B>.
             </p>
             <p>
-              Después <B>Obtener detalles de muestras de salud</B> → <B>Duración</B>, y <B>Calcular estadísticas</B> → <B>Suma</B>. Cambia el nombre de la variable a <B>Sueño</B>.
+              Añade <B>Repetir con cada</B> (elemento de Muestras médicas). Dentro, un <B>Texto</B> con:
             </p>
+            <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-xs">tramo=[Fecha de inicio]|[Fecha de finalización]|[Valor]</pre>
+            <p>
+              Cada [ ] es la variable <B>Elemento de repetición</B>: tócala y elige la propiedad (Fecha de inicio, Fecha de finalización, Valor).
+            </p>
+            <p>
+              Después de <B>Fin de la repetición</B>: <B>Combinar texto</B> (Resultados de repetición, con <B>Nueva línea</B>) y <B>Definir variable</B> → <B>Sueño</B>.
+            </p>
+            <p className="text-muted">La app une los tramos que se solapan, así que no importa si Salud tiene la noche repetida, y descarta «en cama» y «despierto».</p>
           </Paso>
 
           <Paso n={3} titulo="FC en reposo">

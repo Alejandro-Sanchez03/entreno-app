@@ -197,6 +197,71 @@ const RANGOS: Partial<Record<CampoMetrica, [number, number]>> = {
   animo: [1, 5],
 }
 
+/* ---------- Tramos de sueño (el Atajo manda cada muestra; aquí se quitan solapes) ---------- */
+
+const MESES: Record<string, number> = {
+  ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12,
+}
+
+/** Fecha y hora en ISO 8601, "2026-12-21 01:23", "21 dic 2026, 1:23", "21/12/2026 1:23 p. m."… → milisegundos (hora local). */
+export function parseFechaHora(s: string): number | null {
+  const t = s.trim().replace(/[\u00a0\u202f]/g, ' ')
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}/.test(t)) {
+    const ms = Date.parse(t.replace(' ', 'T'))
+    return Number.isNaN(ms) ? null : ms
+  }
+  const m = /(\d{1,2})[\s/.-]+(?:de\s+)?([a-záéíóú]+\.?|\d{1,2})[\s/.-]+(?:de\s+)?(\d{2,4})\D+?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?/i.exec(t)
+  if (!m) return null
+  const mes = /^\d+$/.test(m[2]) ? Number(m[2]) : MESES[m[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.]/g, '').slice(0, 3)]
+  if (!mes) return null
+  let anio = Number(m[3])
+  if (anio < 100) anio += 2000
+  let h = Number(m[4])
+  const ampm = m[7]?.toLowerCase().replace(/[.\s]/g, '')
+  if (ampm === 'pm' && h < 12) h += 12
+  if (ampm === 'am' && h === 12) h = 0
+  return new Date(anio, mes - 1, Number(m[1]), h, Number(m[5]), Number(m[6] ?? 0)).getTime()
+}
+
+const NO_DORMIDO = /cama|bed|despiert|awake|vigilia/i
+const EN_CAMA = /cama|bed/i
+
+function minutosUnion(tramos: [number, number][]): number {
+  const orden = [...tramos].sort((a, b) => a[0] - b[0])
+  let total = 0
+  let ini = -Infinity
+  let fin = -Infinity
+  for (const [a, b] of orden) {
+    if (a > fin) {
+      if (fin > ini) total += fin - ini
+      ini = a
+      fin = b
+    } else fin = Math.max(fin, b)
+  }
+  if (fin > ini) total += fin - ini
+  return Math.round(total / 60000)
+}
+
+/**
+ * Minutos dormidos a partir de líneas "inicio|fin|fase". Une los tramos que se solapan
+ * (Salud puede tener la misma noche repetida) y descarta "en cama" y "despierto".
+ * Si solo hay tramos "en cama", usa esos.
+ */
+export function suenoDeTramos(lineas: string[]): number | null {
+  const dormido: [number, number][] = []
+  const cama: [number, number][] = []
+  for (const l of lineas) {
+    const [a, b, fase = ''] = l.split('|').map((x) => x.trim())
+    const ini = a ? parseFechaHora(a) : null
+    const fin = b ? parseFechaHora(b) : null
+    if (ini == null || fin == null || fin <= ini || fin - ini > 86_400_000) continue
+    if (!NO_DORMIDO.test(fase)) dormido.push([ini, fin])
+    else if (EN_CAMA.test(fase)) cama.push([ini, fin])
+  }
+  const min = dormido.length ? minutosUnion(dormido) : cama.length ? minutosUnion(cama) : 0
+  return min > 0 ? min : null
+}
+
 export type DatosRecibidos = { ok: true; fecha?: string; valores: Partial<Record<CampoMetrica, number>>; ignorados: string[] } | { ok: false; error: string }
 
 /**
@@ -215,7 +280,7 @@ export function parsearDatosAtajo(texto: string): DatosRecibidos {
     }
   } else {
     pares = t
-      .split(/[\n&;]+/)
+      .split(/[\n&;]+|(?=tramo\s*=)/)
       .map((l) => l.trim())
       .filter((l) => /[=:]/.test(l))
       .map((l) => {
@@ -226,7 +291,14 @@ export function parsearDatosAtajo(texto: string): DatosRecibidos {
   const valores: Partial<Record<CampoMetrica, number>> = {}
   const ignorados: string[] = []
   let fecha: string | undefined
+  const tramos = pares.filter(([k]) => k.toLowerCase() === 'tramo').map(([, v]) => v)
+  if (tramos.length) {
+    const min = suenoDeTramos(tramos)
+    if (min != null && min <= 1440) valores.suenoMin = min
+    else ignorados.push('Sueño: no se han podido leer los tramos')
+  }
   for (const [kRaw, vRaw] of pares) {
+    if (tramos.length && /^sue[nñ]o/i.test(kRaw)) continue
     const k = ALIAS[kRaw.toLowerCase().replace(/\s+/g, '_')]
     if (!k) continue
     if (k === 'fecha') {

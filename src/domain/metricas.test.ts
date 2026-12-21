@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estadoDia, evaluar, parseNumeroLocal, parsearDatosAtajo, referencia, type MetricaDia } from './metricas'
+import { estadoDia, evaluar, parseFechaHora, parseNumeroLocal, parsearDatosAtajo, referencia, suenoDeTramos, type MetricaDia } from './metricas'
 
 const m = (fecha: string, x: Partial<MetricaDia>): MetricaDia => ({ fecha, actualizado: '', ...x })
 
@@ -61,5 +61,39 @@ describe('evaluación del día', () => {
     expect(rojo.color).toBe('rojo')
     expect(rojo.motivos[0]).toMatch(/lpm por encima/)
     expect(estadoDia(previos, '2026-12-18')).toBeNull()
+  })
+})
+
+describe('tramos de sueño', () => {
+  it('lee fechas en ISO y en formato español', () => {
+    const ref = new Date(2026, 11, 21, 1, 23).getTime()
+    expect(parseFechaHora('2026-12-21 01:23')).toBe(ref)
+    expect(parseFechaHora('21 dic 2026, 1:23')).toBe(ref)
+    expect(parseFechaHora('21 de diciembre de 2026, 1:23')).toBe(ref)
+    expect(parseFechaHora('21/12/2026 1:23:00')).toBe(ref)
+    expect(parseFechaHora('21/12/26, 1:23 a. m.')).toBe(ref)
+    expect(parseFechaHora('20 Dec 2026 at 11:05 PM')).toBe(new Date(2026, 11, 20, 23, 5).getTime())
+    expect(parseFechaHora('ayer')).toBeNull()
+  })
+  it('une tramos repetidos y descarta en cama y despierto', () => {
+    const noche = [
+      '21 dic 2026, 0:30|21 dic 2026, 0:30|Core',
+      '21 dic 2026, 0:30|21 dic 2026, 3:00|Esencial',
+      '21 dic 2026, 3:00|21 dic 2026, 3:10|Despierto',
+      '21 dic 2026, 3:10|21 dic 2026, 8:00|REM',
+      '20 dic 2026, 23:50|21 dic 2026, 8:15|In Bed',
+    ]
+    // la misma noche, tres veces
+    expect(suenoDeTramos([...noche, ...noche, ...noche])).toBe(150 + 290)
+  })
+  it('si solo hay "en cama", usa ese tiempo', () => {
+    expect(suenoDeTramos(['2026-12-21T00:00:00+01:00|2026-12-21T07:30:00+01:00|En cama'])).toBe(450)
+  })
+  it('en el texto del Atajo, los tramos mandan sobre "sueno"', () => {
+    const r = parsearDatosAtajo('entreno\nsueno=105038\ntramo=21 dic 2026, 0:00|21 dic 2026, 8:08|Core\ntramo=21 dic 2026, 0:00|21 dic 2026, 8:08|Core\nfcr=50')
+    expect(r).toEqual({ ok: true, valores: { suenoMin: 488, fcReposo: 50 }, ignorados: [] })
+    // separados por espacios en lugar de saltos de línea
+    const r2 = parsearDatosAtajo('tramo=21 dic 2026, 0:00|21 dic 2026, 1:00|Core tramo=21 dic 2026, 0:30|21 dic 2026, 2:00|REM')
+    expect(r2.ok && r2.valores.suenoMin).toBe(120)
   })
 })
