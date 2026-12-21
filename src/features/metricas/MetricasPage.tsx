@@ -6,7 +6,7 @@ import { CAMPOS_OBJETIVOS, CAMPOS_SUBJETIVOS, estadoDia, evaluar, formatMetrica,
 import { duracionHecha } from '../../domain/plan'
 import type { Sesion } from '../../domain/types'
 import { Cabecera, Pagina, Segmentado, useHoy, Vacio } from '../../ui/comunes'
-import { BotonPegarSalud, COLOR_NIVEL, TarjetaComoLlegas } from '../../ui/metricas'
+import { BotonPegarSalud, COLOR_NIVEL, TarjetaRecuperacion } from '../../ui/metricas'
 
 type Rango = '30' | '90'
 
@@ -30,7 +30,7 @@ export default function MetricasPage() {
     <>
       <Cabecera titulo="Métricas" subtitulo="Sueño, FC, VFC y sensaciones" acciones={<Link to={`/metricas/registro/${hoy}`} className="btn btn-primary px-3 py-1.5">+ Hoy</Link>} />
       <Pagina>
-        <TarjetaComoLlegas hoy={hoy} metricas={metricas} />
+        <TarjetaRecuperacion hoy={hoy} metricas={metricas} />
 
         {!metricas.length ? (
           <Vacio icono="📈" titulo="Todavía no hay métricas">

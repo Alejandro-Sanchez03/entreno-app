@@ -1,11 +1,12 @@
-import { Check } from 'lucide-react'
+import { BookmarkPlus, Check } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { borrarSesion, guardarSesion, useAjustes, useSesion } from '../../db/repo'
+import { borrarSesion, guardarPlantilla, guardarSesion, useAjustes, useSesion } from '../../db/repo'
+import { cargaPlanificada, cargaRealizada, FUENTE_CARGA } from '../../domain/carga'
 import { ESTADO_INFO, estadoCumplimiento, ratioCumplimiento } from '../../domain/compliance'
 import { diaLargo } from '../../domain/dates'
 import { formatDistancia, formatDuracion, formatRitmo, unidadRitmo } from '../../domain/format'
-import { distanciaPlan, duracionPlan } from '../../domain/plan'
+import { distanciaPlan, duracionPlan, nuevoId } from '../../domain/plan'
 import { DEPORTE_INFO, RPE_DESCRIPCION, SENSACIONES } from '../../domain/sports'
 import { zonaDeFC, zonasDeporte } from '../../domain/zones'
 import { Cabecera, Confirmar, Pagina, useHoy, Vacio } from '../../ui/comunes'
@@ -22,6 +23,7 @@ export default function SesionPage() {
   const [marcando, setMarcando] = useState(false)
   const [borrando, setBorrando] = useState(false)
   const [desmarcando, setDesmarcando] = useState(false)
+  const [guardadaId, setGuardadaId] = useState<string | null>(null)
 
   if (s === undefined) return null
   if (s === null)
@@ -37,9 +39,11 @@ export default function SesionPage() {
   const info = DEPORTE_INFO[s.deporte]
   const estado = estadoCumplimiento(s, hoy, ajustes)
   const ratio = ratioCumplimiento(s)
-  const dur = duracionPlan(s)
-  const dist = distanciaPlan(s)
   const r = s.realizado
+  const dur = s.libre ? r?.duracionSeg : duracionPlan(s)
+  const dist = s.libre ? r?.distanciaM : distanciaPlan(s)
+  const cargaPlan = cargaPlanificada(s, ajustes)
+  const carga = cargaRealizada(s, ajustes)
   const zonas = zonasDeporte(ajustes, s.deporte)
   const ritmoReal = r?.hecho && r.duracionSeg && r.distanciaM && s.deporte !== 'fuerza' && s.deporte !== 'bici' ? r.duracionSeg / (r.distanciaM / (s.deporte === 'natacion' ? 100 : 1000)) : null
   const velReal = r?.hecho && r.duracionSeg && r.distanciaM && s.deporte === 'bici' ? r.distanciaM / 1000 / (r.duracionSeg / 3600) : null
@@ -51,7 +55,7 @@ export default function SesionPage() {
         titulo={s.titulo}
         subtitulo={`${info.nombre} · ${diaLargo(s.fecha)}`}
         acciones={
-          <Link to={`/sesion/${s.id}/editar`} className="btn btn-ghost px-2">
+          <Link to={s.libre ? `/actividad/${s.id}/editar` : `/sesion/${s.id}/editar`} className="btn btn-ghost px-2">
             Editar
           </Link>
         }
@@ -66,18 +70,25 @@ export default function SesionPage() {
               <GlifoDeporte deporte={s.deporte} size={26} />
             </span>
             <div>
-              <p className="text-[11px] font-extrabold tracking-wider text-white/60 uppercase">{info.nombre}</p>
+              <p className="text-[11px] font-extrabold tracking-wider text-white/60 uppercase">
+                {info.nombre}
+                {s.libre && ' · No planificada'}
+              </p>
               <p className="text-sm font-semibold text-white/80">{diaLargo(s.fecha)}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-[1fr_1fr_auto] gap-3">
+            <div className="min-w-0">
               <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Duración</p>
-              <p className="num text-3xl leading-tight font-black">{formatDuracion(dur)}</p>
+              <p className="num truncate text-[28px] leading-tight font-black">{formatDuracion(dur)}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Distancia</p>
+              <p className="num truncate text-[28px] leading-tight font-black">{formatDistancia(dist, s.deporte)}</p>
             </div>
             <div>
-              <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Distancia</p>
-              <p className="num text-3xl leading-tight font-black">{formatDistancia(dist, s.deporte)}</p>
+              <p className="text-[10px] font-extrabold tracking-wider text-white/50 uppercase">Carga</p>
+              <p className="num text-[28px] leading-tight font-black">{s.libre ? (carga?.valor ?? '–') : cargaPlan ? `≈${cargaPlan}` : '–'}</p>
             </div>
           </div>
           {s.pasos.length > 0 && (
@@ -94,8 +105,13 @@ export default function SesionPage() {
             <div className="flex-1">
               <p className="font-extrabold tracking-tight">{ESTADO_INFO[estado].nombre}</p>
               {r?.hecho && ratio != null && <p className="text-sm text-muted">{Math.round(ratio * 100)} % de lo planificado</p>}
+              {s.libre && <p className="text-sm text-muted">Actividad registrada sin plan</p>}
             </div>
-            {r?.hecho ? (
+            {s.libre ? (
+              <Link className="btn btn-secondary" to={`/actividad/${s.id}/editar`}>
+                Editar
+              </Link>
+            ) : r?.hecho ? (
               <button className="btn btn-secondary" onClick={() => setMarcando(true)}>
                 Editar
               </button>
@@ -120,15 +136,19 @@ export default function SesionPage() {
                 <Dato etiqueta="FC media" valor={r.fcMedia ? `${r.fcMedia} lpm${zonas ? ` · Z${zonaDeFC(zonas, r.fcMedia)}` : ''}` : '–'} />
                 <Dato etiqueta="RPE" valor={r.rpe ? `${r.rpe}/10` : '–'} sub={r.rpe ? RPE_DESCRIPCION[r.rpe] : undefined} />
                 <Dato etiqueta="Sensaciones" valor={r.sensaciones ? SENSACIONES[r.sensaciones - 1].icono : '–'} sub={r.sensaciones ? SENSACIONES[r.sensaciones - 1].nombre : undefined} />
+                <Dato etiqueta="Carga" valor={carga ? String(carga.valor) : '–'} sub={carga ? FUENTE_CARGA[carga.fuente] : undefined} />
               </div>
               {r.notas && <p className="rounded-xl bg-surface-2 p-3 text-sm whitespace-pre-wrap">{r.notas}</p>}
-              <button className="btn btn-ghost w-full text-muted" onClick={() => setDesmarcando(true)}>
-                Desmarcar como hecha
-              </button>
+              {!s.libre && (
+                <button className="btn btn-ghost w-full text-muted" onClick={() => setDesmarcando(true)}>
+                  Desmarcar como hecha
+                </button>
+              )}
             </div>
           )}
         </section>
 
+        {!s.libre && (
         <section className="space-y-2">
           <h2 className="titulo-seccion px-1">Pasos</h2>
           {s.pasos.length ? (
@@ -146,6 +166,37 @@ export default function SesionPage() {
             </p>
           )}
         </section>
+        )}
+
+        {!s.libre &&
+          (guardadaId ? (
+            <Link to={`/biblioteca/${guardadaId}`} className="btn btn-secondary w-full">
+              <Check size={16} strokeWidth={3} /> Guardada en la biblioteca · Ver
+            </Link>
+          ) : (
+            <button
+              className="btn btn-secondary w-full"
+              onClick={async () => {
+                const ahora = new Date().toISOString()
+                const id = nuevoId()
+                const copia = JSON.parse(JSON.stringify(s))
+                await guardarPlantilla({
+                  id,
+                  deporte: s.deporte,
+                  titulo: s.titulo,
+                  pasos: copia.pasos,
+                  creado: ahora,
+                  actualizado: ahora,
+                  ...(s.descripcion ? { descripcion: s.descripcion } : {}),
+                  ...(s.duracionPlanSeg ? { duracionPlanSeg: s.duracionPlanSeg } : {}),
+                  ...(s.distanciaPlanM ? { distanciaPlanM: s.distanciaPlanM } : {}),
+                })
+                setGuardadaId(id)
+              }}
+            >
+              <BookmarkPlus size={16} strokeWidth={2.5} /> Guardar en biblioteca
+            </button>
+          ))}
 
         <button className="btn btn-ghost w-full text-bad" onClick={() => setBorrando(true)}>
           Borrar sesión
@@ -156,7 +207,7 @@ export default function SesionPage() {
 
       <Confirmar
         abierta={borrando}
-        titulo="¿Borrar esta sesión?"
+        titulo={s.libre ? '¿Borrar esta actividad?' : '¿Borrar esta sesión?'}
         peligro
         textoConfirmar="Borrar"
         onCancelar={() => setBorrando(false)}

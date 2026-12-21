@@ -4,7 +4,22 @@ App personal (PWA instalable, en español) para planificar y registrar entrenos 
 
 👉 **App:** https://alejandro-sanchez03.github.io/entreno-app/
 
-## Fase 1 (esta versión)
+## Pantallas
+
+**Inicio · Calendario · Biblioteca · Análisis · Más**
+
+- **Inicio**: estado de forma (forma física, fatiga y frescura), entreno de hoy, recuperación (VFC, FC en reposo y sueño frente a tu rango normal), sensaciones y RPE medios de 7 días, próximo evento con semanas restantes y la semana (tiempo, km o carga, hecho frente a planificado) con el círculo de cumplimiento.
+- **Calendario**: *Mes* (puntos por sesión con su color de cumplimiento), *Gráficos* (7 días de tiempo, distancia, carga, sueño, FC en reposo o VFC) y *Lista* de los próximos días. Al tocar un día se ven sus sesiones, métricas y nota. Botón **+** para planificar, registrar una actividad hecha, añadir desde la biblioteca, métricas o un evento.
+- **Biblioteca**: entrenos reutilizables (créalos o guarda cualquier sesión con *Guardar en biblioteca*) y añádelos a cualquier día. Pestaña *Planes* para importar un plan JSON.
+- **Análisis**: gráfica de forma y fatiga (3 meses, 6 meses o 1 año), tiempo/km/carga por semana frente a lo planificado, ritmo y FC medios de carrera por semana y mejores marcas.
+
+### Carga, forma y fatiga
+
+- **Carga** de una sesión = horas × IF² × 100 (1 h a umbral = 100). IF = FC media / FC umbral (si falta el umbral, 90 % de la FC máx); si no hay FC, IF = 0,5 + 0,05 × RPE; si tampoco, la intensidad de los pasos planificados o 0,7.
+- **Forma física**: media ponderada exponencial de 42 días de la carga diaria. **Fatiga**: lo mismo con 7 días. **Frescura** = forma − fatiga del día anterior.
+- Las **actividades no planificadas** suman a lo hecho y a la carga, pero no a lo planificado; cuentan como «No planificadas» en el cumplimiento. Una sesión pasada sin hacer cuenta como «Omitida».
+
+## Fase 1
 
 - **Calendario** semanal y mensual (desliza para cambiar de semana o mes).
 - **Detalle de sesión**: pasos y repeticiones, perfil de intensidad, zonas de FC en lpm, ritmos objetivo.
@@ -72,5 +87,5 @@ Stack: Vite + React + TypeScript, Tailwind CSS, Dexie (IndexedDB), Zod, vite-plu
 
 ## Próximas fases
 
-- **Fase 2:** actividades de Strava, carga por sesión basada en FC y gráfica de forma (media de 42 días, media de 7 días y su diferencia), planificado frente a hecho y gráficas de ritmo/FC.
-- **Fase 3:** constructor de entrenos con arrastrar y soltar, exportar a `.fit` (Garmin) y `.ics`, biblioteca de entrenos y registro de fuerza.
+- **Hecho:** carga por sesión, gráfica de forma, planificado frente a hecho, ritmo/FC por semana y biblioteca de entrenos.
+- **Pendiente:** actividades de Strava, constructor de entrenos con arrastrar y soltar, exportar a `.fit` (Garmin) y `.ics`, y registro de fuerza (series, repeticiones y peso).

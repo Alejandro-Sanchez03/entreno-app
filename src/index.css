@@ -30,6 +30,8 @@
   --color-warn: #e9a904;
   --color-bad: #e5383b;
   --color-pending: #a3a9ae;
+  --color-omit: #9b1c3c;
+  --color-libre: #0e9aa7;
 
   --color-z1: #9aa4b1;
   --color-z2: #38bdf8;
@@ -52,6 +54,8 @@
     --color-hero: #181e23;
     --color-hero-2: #232b31;
     --color-pending: #59626a;
+    --color-omit: #f0708c;
+    --color-libre: #2dd4bf;
   }
 }
 

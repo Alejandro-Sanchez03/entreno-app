@@ -62,6 +62,8 @@ export interface Sesion {
   duracionPlanSeg?: number
   distanciaPlanM?: number
   realizado?: Realizado
+  /** Actividad registrada sin haberla planificado */
+  libre?: boolean
   creado: string
   actualizado: string
 }
@@ -104,4 +106,17 @@ export interface Ajustes {
   /** Desviación máxima para verde y amarillo (0,2 = 20 %) */
   umbralVerde: number
   umbralAmarillo: number
+}
+
+/** Entreno guardado en la biblioteca para reutilizarlo. */
+export interface Plantilla {
+  id: string
+  deporte: Deporte
+  titulo: string
+  descripcion?: string
+  pasos: Paso[]
+  duracionPlanSeg?: number
+  distanciaPlanM?: number
+  creado: string
+  actualizado: string
 }

@@ -136,7 +136,8 @@ describe('cumplimiento', () => {
   })
   it('estado según fecha y realizado', () => {
     const hoy = '2026-12-21'
-    expect(estadoCumplimiento(base({ fecha: '2026-12-20' }), hoy)).toBe('rojo')
+    expect(estadoCumplimiento(base({ fecha: '2026-12-20' }), hoy)).toBe('omitida')
+    expect(estadoCumplimiento(base({ libre: true, realizado: { hecho: true, duracionSeg: 600, registrado: '' } }), hoy)).toBe('libre')
     expect(estadoCumplimiento(base(), hoy)).toBe('pendiente')
     expect(estadoCumplimiento(base({ realizado: { hecho: true, duracionSeg: 2400, registrado: '' } }), hoy)).toBe('amarillo')
     expect(estadoCumplimiento(base({ realizado: { hecho: true, registrado: '' } }), hoy)).toBe('verde')
@@ -165,6 +166,13 @@ describe('resumen semanal', () => {
     expect(r.porDeporte.find((d) => d.deporte === 'natacion')!.segPlan).toBe(1800)
     expect(r.estados.verde).toBe(1)
     expect(r.estados.pendiente).toBe(1)
+  })
+  it('las actividades no planificadas no suman al plan', () => {
+    const r = resumenSemana([base({ id: 'l', libre: true, duracionPlanSeg: undefined, realizado: { hecho: true, duracionSeg: 1800, registrado: '' } })], '2026-12-21', '2026-12-21', UMBRALES_DEFECTO)
+    expect(r.total.sesionesPlan).toBe(0)
+    expect(r.total.segPlan).toBe(0)
+    expect(r.total.segHecho).toBe(1800)
+    expect(r.estados.libre).toBe(1)
   })
 })
 

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { Check, Route, Timer, X } from 'lucide-react'
+import { Check, Route, Timer, X, Zap } from 'lucide-react'
+import { cargaPlanificada, cargaRealizada } from '../domain/carga'
 import { ESTADO_INFO, estadoCumplimiento, ratioCumplimiento, type Estado } from '../domain/compliance'
 import { describirDuracion, describirObjetivo } from '../domain/describe'
 import { formatDistancia, formatDuracion } from '../domain/format'
 import { aplanarPasos, distanciaPlan, duracionPlan, estimarPasos, intensidadPaso } from '../domain/plan'
-import { DEPORTE_INFO, TIPO_PASO_INFO } from '../domain/sports'
+import { DEPORTE_INFO, SENSACIONES, TIPO_PASO_INFO } from '../domain/sports'
 import type { Ajustes, Deporte, Paso, Sesion } from '../domain/types'
 import { zonasDeporte } from '../domain/zones'
 import { IconoDeporte } from './comunes'
@@ -19,9 +20,12 @@ export function resumenPlan(s: Sesion): string {
 export function TarjetaSesion({ s, hoy, ajustes, compacta }: { s: Sesion; hoy: string; ajustes?: Ajustes; compacta?: boolean }) {
   const estado = estadoCumplimiento(s, hoy, ajustes)
   const ratio = s.realizado?.hecho ? ratioCumplimiento(s) : null
-  const dur = duracionPlan(s)
-  const dist = distanciaPlan(s)
-  const hecha = !!s.realizado?.hecho
+  const r = s.realizado
+  const hecha = !!r?.hecho
+  const dur = hecha ? (r!.duracionSeg ?? duracionPlan(s)) : duracionPlan(s)
+  const dist = hecha ? (r!.distanciaM ?? distanciaPlan(s)) : distanciaPlan(s)
+  const carga = hecha ? cargaRealizada(s, ajustes)?.valor : cargaPlanificada(s, ajustes)
+  const sens = r?.sensaciones ? SENSACIONES[r.sensaciones - 1] : null
   return (
     <Link
       to={`/sesion/${s.id}`}
@@ -30,18 +34,28 @@ export function TarjetaSesion({ s, hoy, ajustes, compacta }: { s: Sesion; hoy: s
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: DEPORTE_INFO[s.deporte].color }} />
       <IconoDeporte deporte={s.deporte} tam={compacta ? 'sm' : 'md'} />
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-bold tracking-tight ${compacta ? 'text-sm' : 'text-[15px]'} ${hecha ? 'text-muted line-through decoration-2' : ''}`}>{s.titulo}</p>
-        <div className="mt-0.5 flex items-center gap-3 text-xs font-medium text-muted">
+        <p className={`truncate font-bold tracking-tight ${compacta ? 'text-sm' : 'text-[15px]'}`}>
+          {s.titulo}
+          {sens && <span className="ml-1.5" title={sens.nombre}>{sens.icono}</span>}
+        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs font-medium text-muted">
           {dur != null && (
-            <span className="num inline-flex items-center gap-1">
+            <span className={`num inline-flex items-center gap-1 ${hecha ? 'font-bold text-ink' : ''}`}>
               <Timer size={12} strokeWidth={2.5} />
               {formatDuracion(dur)}
             </span>
           )}
           {dist != null && (
-            <span className="num inline-flex items-center gap-1">
+            <span className={`num inline-flex items-center gap-1 ${hecha ? 'font-bold text-ink' : ''}`}>
               <Route size={12} strokeWidth={2.5} />
               {formatDistancia(dist, s.deporte)}
+            </span>
+          )}
+          {carga != null && carga > 0 && (
+            <span className={`num inline-flex items-center gap-1 ${hecha ? 'font-bold text-ink' : ''}`} title={hecha ? 'Carga' : 'Carga prevista'}>
+              <Zap size={12} strokeWidth={2.5} />
+              {hecha ? '' : '≈'}
+              {carga}
             </span>
           )}
           {dur == null && dist == null && <span>Sin duración</span>}
@@ -57,17 +71,23 @@ export function TarjetaSesion({ s, hoy, ajustes, compacta }: { s: Sesion; hoy: s
   )
 }
 
-/** Insignia redonda: check si está cumplida, % si es parcial, punto si está pendiente. */
+/** Insignia redonda: check si está cumplida, % si es parcial, X si se omitió, círculo discontinuo si está pendiente. */
 export function InsigniaEstado({ estado, ratio, tam = 30 }: { estado: Estado; ratio: number | null; tam?: number }) {
   const color = ESTADO_INFO[estado].color
   if (estado === 'pendiente') return <span className="shrink-0 rounded-full border-2 border-dashed border-line" style={{ width: tam, height: tam }} title="Pendiente" />
+  const contenido =
+    estado === 'verde' || estado === 'libre' ? (
+      <Check size={tam * 0.55} strokeWidth={3.2} />
+    ) : estado === 'omitida' ? (
+      <X size={tam * 0.5} strokeWidth={3.2} />
+    ) : ratio != null ? (
+      `${Math.round(ratio * 100)}`
+    ) : (
+      '·'
+    )
   return (
-    <span
-      className="num flex shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
-      style={{ width: tam, height: tam, background: color }}
-      title={ESTADO_INFO[estado].nombre}
-    >
-      {estado === 'verde' ? <Check size={tam * 0.55} strokeWidth={3.2} /> : estado === 'rojo' && !ratio ? <X size={tam * 0.5} strokeWidth={3.2} /> : ratio != null ? `${Math.round(ratio * 100)}` : '·'}
+    <span className="num flex shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white" style={{ width: tam, height: tam, background: color }} title={ESTADO_INFO[estado].nombre}>
+      {contenido}
     </span>
   )
 }

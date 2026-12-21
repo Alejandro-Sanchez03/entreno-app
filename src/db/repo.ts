@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ajustesPorDefecto } from '../domain/defaults'
 import type { CambiosPlan } from '../domain/importDiff'
 import type { MetricaDia } from '../domain/metricas'
-import type { Ajustes, Evento, NotaDia, Sesion } from '../domain/types'
+import type { Ajustes, Evento, NotaDia, Plantilla, Sesion } from '../domain/types'
 import { db, type Copia, type DatosCompletos } from './db'
 
 const MAX_COPIAS = 10
@@ -11,6 +11,31 @@ const MAX_COPIAS = 10
 
 export function useSesionesRango(desde: string, hasta: string): Sesion[] | undefined {
   return useLiveQuery(() => db.sesiones.where('fecha').between(desde, hasta, true, true).toArray(), [desde, hasta])
+}
+
+/** Todas las sesiones (para la forma física y el análisis). */
+export function useTodasSesiones(): Sesion[] | undefined {
+  return useLiveQuery(() => db.sesiones.toArray(), [])
+}
+
+export function usePlantillas(): Plantilla[] | undefined {
+  return useLiveQuery(() => db.plantillas.toArray(), [])
+}
+
+export function usePlantilla(id: string | undefined): Plantilla | null | undefined {
+  return useLiveQuery(async () => (id ? ((await db.plantillas.get(id)) ?? null) : null), [id])
+}
+
+export async function leerPlantilla(id: string): Promise<Plantilla | undefined> {
+  return db.plantillas.get(id)
+}
+
+export async function guardarPlantilla(p: Plantilla): Promise<void> {
+  await db.plantillas.put({ ...p, actualizado: new Date().toISOString() })
+}
+
+export async function borrarPlantilla(id: string): Promise<void> {
+  await db.plantillas.delete(id)
 }
 
 export function useSesion(id: string | undefined): Sesion | null | undefined {
@@ -91,14 +116,15 @@ export async function guardarAjustes(a: Ajustes): Promise<void> {
 /* ---------- Copias de seguridad ---------- */
 
 export async function leerTodo(): Promise<DatosCompletos> {
-  const [sesiones, eventos, notas, metricas, ajustes] = await Promise.all([
+  const [sesiones, eventos, notas, metricas, plantillas, ajustes] = await Promise.all([
     db.sesiones.toArray(),
     db.eventos.toArray(),
     db.notas.toArray(),
     db.metricas.toArray(),
+    db.plantillas.toArray(),
     db.ajustes.get('ajustes'),
   ])
-  return { sesiones, eventos, notas, metricas, ...(ajustes ? { ajustes } : {}) }
+  return { sesiones, eventos, notas, metricas, plantillas, ...(ajustes ? { ajustes } : {}) }
 }
 
 /** Guarda una copia automática (se conservan las 10 últimas). */
@@ -121,18 +147,19 @@ export async function aplicarCambiosPlan(c: CambiosPlan): Promise<void> {
 /** Sustituye todos los datos por los de una copia (guardando antes una copia del estado actual). */
 export async function restaurarDatos(datos: DatosCompletos, motivo = 'Antes de restaurar una copia'): Promise<void> {
   await crearCopia(motivo)
-  await db.transaction('rw', [db.sesiones, db.eventos, db.notas, db.metricas, db.ajustes], async () => {
-    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.metricas.clear(), db.ajustes.clear()])
+  await db.transaction('rw', ['sesiones', 'eventos', 'notas', 'metricas', 'plantillas', 'ajustes'], async () => {
+    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.metricas.clear(), db.plantillas.clear(), db.ajustes.clear()])
     await db.sesiones.bulkPut(datos.sesiones)
     await db.eventos.bulkPut(datos.eventos)
     await db.notas.bulkPut(datos.notas)
     await db.metricas.bulkPut(datos.metricas ?? [])
+    await db.plantillas.bulkPut(datos.plantillas ?? [])
     if (datos.ajustes) await db.ajustes.put(datos.ajustes)
   })
 }
 
 export async function borrarTodo(): Promise<void> {
-  await restaurarDatos({ sesiones: [], eventos: [], notas: [], metricas: [] }, 'Antes de borrar todos los datos')
+  await restaurarDatos({ sesiones: [], eventos: [], notas: [], metricas: [], plantillas: [] }, 'Antes de borrar todos los datos')
 }
 
 export async function borrarCopia(id: number): Promise<void> {
@@ -148,6 +175,7 @@ export function validarCopia(json: unknown): DatosCompletos | null {
     eventos: o.eventos as Evento[],
     notas: o.notas as NotaDia[],
     metricas: Array.isArray(o.metricas) ? (o.metricas as MetricaDia[]) : [],
+    plantillas: Array.isArray(o.plantillas) ? (o.plantillas as Plantilla[]) : [],
     ...(o.ajustes ? { ajustes: o.ajustes as Ajustes } : {}),
   }
 }

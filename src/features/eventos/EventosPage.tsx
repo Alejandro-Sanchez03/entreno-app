@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { borrarEvento, guardarEvento, useEventos } from '../../db/repo'
 import { diasEntre, esFechaValida, fechaLarga, textoCuentaAtras } from '../../domain/dates'
 import { nuevoId } from '../../domain/plan'
@@ -11,7 +12,11 @@ import { GlifoDeporte } from '../../ui/iconos'
 export default function EventosPage() {
   const hoy = useHoy()
   const eventos = useEventos()
-  const [editando, setEditando] = useState<Evento | null>(null)
+  const [params] = useSearchParams()
+  const fechaNuevo = params.get('nuevo')
+  const [editando, setEditando] = useState<Evento | null>(() =>
+    fechaNuevo && esFechaValida(fechaNuevo) ? { id: nuevoId(), nombre: '', fecha: fechaNuevo, prioridad: 'A' } : null,
+  )
   const [verPasados, setVerPasados] = useState(false)
 
   const futuros = (eventos ?? []).filter((e) => e.fecha >= hoy)

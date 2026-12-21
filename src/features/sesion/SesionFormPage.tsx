@@ -1,25 +1,37 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { guardarSesion, useSesion } from '../../db/repo'
+import { guardarPlantilla, guardarSesion, usePlantilla, useSesion } from '../../db/repo'
 import { esFechaValida } from '../../domain/dates'
 import { formatDistancia, formatDuracion } from '../../domain/format'
 import { estimarPasos, nuevoId } from '../../domain/plan'
-import { DEPORTE_INFO } from '../../domain/sports'
-import { DEPORTES, type Sesion } from '../../domain/types'
+import type { Plantilla, Sesion } from '../../domain/types'
 import { Cabecera, Pagina, useHoy } from '../../ui/comunes'
 import { Campo, CampoDuracion, CampoNumero } from '../../ui/campos'
+import { SelectorDeporte } from '../../ui/SelectorDeporte'
 import { EditorPasos } from './EditorPasos'
-import { GlifoDeporte } from '../../ui/iconos'
 
+/** Crear/editar una sesión del calendario (o partir de un entreno de la biblioteca con ?plantilla=). */
 export default function SesionFormPage() {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const existente = useSesion(id)
+  const plantilla = usePlantilla(id ? undefined : (params.get('plantilla') ?? undefined))
   if (id && existente === undefined) return null
   if (id && existente === null) return <Cabecera atras titulo="Sesión no encontrada" />
-  return <Formulario key={id ?? 'nueva'} inicial={existente ?? undefined} />
+  if (!id && plantilla === undefined) return null
+  return <Formulario key={id ?? 'nueva'} inicial={existente ?? undefined} base={plantilla ?? undefined} modo="sesion" />
 }
 
-function Formulario({ inicial }: { inicial?: Sesion }) {
+/** Crear/editar un entreno de la biblioteca. */
+export function PlantillaFormPage() {
+  const { id } = useParams()
+  const existente = usePlantilla(id)
+  if (id && existente === undefined) return null
+  if (id && existente === null) return <Cabecera atras titulo="Entreno no encontrado" />
+  return <Formulario key={id ?? 'nueva'} inicial={existente ? { ...existente, fecha: '' } : undefined} modo="plantilla" />
+}
+
+function Formulario({ inicial, base, modo }: { inicial?: Sesion; base?: Plantilla; modo: 'sesion' | 'plantilla' }) {
   const hoy = useHoy()
   const [params] = useSearchParams()
   const nav = useNavigate()
@@ -27,11 +39,12 @@ function Formulario({ inicial }: { inicial?: Sesion }) {
   const [s, setS] = useState<Sesion>(
     () =>
       inicial ?? {
-        id: nuevoId(),
-        fecha: fechaParam && esFechaValida(fechaParam) ? fechaParam : hoy,
         deporte: 'carrera',
         titulo: '',
         pasos: [],
+        ...(base ? JSON.parse(JSON.stringify(base)) : {}),
+        id: nuevoId(),
+        fecha: fechaParam && esFechaValida(fechaParam) ? fechaParam : hoy,
         creado: new Date().toISOString(),
         actualizado: new Date().toISOString(),
       },
@@ -42,43 +55,36 @@ function Formulario({ inicial }: { inicial?: Sesion }) {
   const natacion = s.deporte === 'natacion'
 
   async function guardar() {
-    if (!s.titulo.trim()) return setError('Ponle un título a la sesión.')
-    if (!esFechaValida(s.fecha)) return setError('La fecha no es válida.')
+    if (!s.titulo.trim()) return setError('Ponle un título.')
+    if (modo === 'sesion' && !esFechaValida(s.fecha)) return setError('La fecha no es válida.')
     const limpia: Sesion = { ...s, titulo: s.titulo.trim(), descripcion: s.descripcion?.trim() || undefined }
     if (!limpia.duracionPlanSeg) delete limpia.duracionPlanSeg
     if (!limpia.distanciaPlanM) delete limpia.distanciaPlanM
     if (!limpia.descripcion) delete limpia.descripcion
+    if (modo === 'plantilla') {
+      const { id, deporte, titulo, descripcion, pasos, duracionPlanSeg, distanciaPlanM, creado, actualizado } = limpia
+      await guardarPlantilla({ id, deporte, titulo, pasos, creado, actualizado, ...(descripcion ? { descripcion } : {}), ...(duracionPlanSeg ? { duracionPlanSeg } : {}), ...(distanciaPlanM ? { distanciaPlanM } : {}) })
+      nav(`/biblioteca/${id}`, { replace: true })
+      return
+    }
     await guardarSesion(limpia)
     nav(`/sesion/${s.id}`, { replace: true })
   }
 
   return (
     <>
-      <Cabecera atras titulo={inicial ? 'Editar sesión' : 'Nueva sesión'} acciones={<button className="btn btn-primary px-3 py-1.5" onClick={guardar}>Guardar</button>} />
+      <Cabecera atras titulo={modo === 'plantilla' ? (inicial ? 'Editar entreno' : 'Nuevo entreno') : inicial ? 'Editar sesión' : 'Nueva sesión'} subtitulo={modo === 'plantilla' ? 'Biblioteca' : base ? `A partir de «${base.titulo}»` : undefined} acciones={<button className="btn btn-primary px-3 py-1.5" onClick={guardar}>Guardar</button>} />
       <Pagina>
         {error && <p className="rounded-xl bg-bad/10 p-3 text-sm font-semibold text-bad">{error}</p>}
-        <div className="grid grid-cols-4 gap-2">
-          {DEPORTES.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => set({ deporte: d })}
-              className={`flex flex-col items-center gap-1.5 rounded-2xl border py-3 text-xs font-bold ${s.deporte === d ? 'border-transparent ring-2' : 'border-line bg-surface'}`}
-              style={s.deporte === d ? { background: `color-mix(in srgb, ${DEPORTE_INFO[d].color} 18%, transparent)`, ['--tw-ring-color' as string]: DEPORTE_INFO[d].color } : undefined}
-            >
-              <span style={{ color: DEPORTE_INFO[d].color }}>
-                <GlifoDeporte deporte={d} size={24} />
-              </span>
-              {DEPORTE_INFO[d].nombre}
-            </button>
-          ))}
-        </div>
+        <SelectorDeporte valor={s.deporte} onChange={(deporte) => set({ deporte })} />
         <Campo etiqueta="Título">
           <input className="input" value={s.titulo} placeholder="p. ej. Rodaje suave, Series 6×1 km" onChange={(e) => set({ titulo: e.target.value })} />
         </Campo>
-        <Campo etiqueta="Fecha">
-          <input className="input" type="date" value={s.fecha} onChange={(e) => set({ fecha: e.target.value })} />
-        </Campo>
+        {modo === 'sesion' && (
+          <Campo etiqueta="Fecha">
+            <input className="input" type="date" value={s.fecha} onChange={(e) => set({ fecha: e.target.value })} />
+          </Campo>
+        )}
         <Campo etiqueta="Descripción">
           <textarea className="input" rows={2} value={s.descripcion ?? ''} placeholder="Objetivo de la sesión, indicaciones…" onChange={(e) => set({ descripcion: e.target.value })} />
         </Campo>
@@ -116,7 +122,7 @@ function Formulario({ inicial }: { inicial?: Sesion }) {
         </section>
 
         <button className="btn btn-primary w-full" onClick={guardar}>
-          Guardar sesión
+          {modo === 'plantilla' ? 'Guardar en la biblioteca' : 'Guardar sesión'}
         </button>
       </Pagina>
     </>

@@ -161,14 +161,14 @@ export function Vacio({ icono, titulo, children }: { icono: string; titulo: stri
   )
 }
 
-export function Segmentado<T extends string>({ opciones, valor, onChange }: { opciones: { id: T; nombre: string }[]; valor: T; onChange: (v: T) => void }) {
+export function Segmentado<T extends string>({ opciones, valor, onChange, compacto }: { opciones: { id: T; nombre: string }[]; valor: T; onChange: (v: T) => void; compacto?: boolean }) {
   return (
-    <div className="inline-flex rounded-full bg-surface-2 p-1">
+    <div className={`inline-flex shrink-0 rounded-full bg-surface-2 ${compacto ? 'p-0.5' : 'p-1'}`}>
       {opciones.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${valor === o.id ? 'bg-primary text-primary-ink shadow-sm' : 'text-muted'}`}
+          className={`rounded-full font-bold transition ${compacto ? 'px-2.5 py-1 text-xs' : 'px-4 py-1.5 text-sm'} ${valor === o.id ? 'bg-primary text-primary-ink shadow-sm' : 'text-muted'}`}
         >
           {o.nombre}
         </button>

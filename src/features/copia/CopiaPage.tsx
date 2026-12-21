@@ -10,7 +10,7 @@ function Conteo({ d }: { d: DatosCompletos }) {
   const hechas = d.sesiones.filter((s) => s.realizado?.hecho).length
   return (
     <span>
-      {d.sesiones.length} sesiones ({hechas} hechas) · {d.eventos.length} eventos · {d.notas.length} notas · {d.metricas?.length ?? 0} días de métricas{d.ajustes ? ' · ajustes' : ''}
+      {d.sesiones.length} sesiones ({hechas} hechas) · {d.eventos.length} eventos · {d.notas.length} notas · {d.metricas?.length ?? 0} días de métricas · {d.plantillas?.length ?? 0} entrenos de biblioteca{d.ajustes ? ' · ajustes' : ''}
     </span>
   )
 }
@@ -103,7 +103,7 @@ export default function CopiaPage() {
 
         <section className="card space-y-3 border-bad/40 p-4">
           <h2 className="font-bold text-bad">Borrar todos los datos</h2>
-          <p className="text-sm text-muted">Elimina sesiones, eventos, notas, métricas y ajustes de este dispositivo (se guarda antes una copia automática).</p>
+          <p className="text-sm text-muted">Elimina sesiones, eventos, notas, métricas, biblioteca y ajustes de este dispositivo (se guarda antes una copia automática).</p>
           <button className="btn btn-danger w-full" onClick={() => setBorrandoTodo(true)}>
             Borrar todo…
           </button>

@@ -1,6 +1,10 @@
-import { CalendarDays, ChartColumn, HeartPulse, LayoutGrid, Sun } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartSpline, Ellipsis, House } from 'lucide-react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
+import ActividadPage from './features/actividad/ActividadPage'
 import AjustesPage from './features/ajustes/AjustesPage'
+import AnalisisPage from './features/analisis/AnalisisPage'
+import BibliotecaPage from './features/biblioteca/BibliotecaPage'
+import PlantillaPage from './features/biblioteca/PlantillaPage'
 import CalendarioPage from './features/calendario/CalendarioPage'
 import CopiaPage from './features/copia/CopiaPage'
 import DiaPage from './features/dia/DiaPage'
@@ -13,15 +17,15 @@ import MetricasPage from './features/metricas/MetricasPage'
 import RecibirPage from './features/metricas/RecibirPage'
 import RegistroMetricaPage from './features/metricas/RegistroMetricaPage'
 import ResumenPage from './features/resumen/ResumenPage'
-import SesionFormPage from './features/sesion/SesionFormPage'
+import SesionFormPage, { PlantillaFormPage } from './features/sesion/SesionFormPage'
 import SesionPage from './features/sesion/SesionPage'
 
 const TABS = [
-  { to: '/', Icono: Sun, nombre: 'Hoy', end: true },
+  { to: '/', Icono: House, nombre: 'Inicio', end: true },
   { to: '/calendario', Icono: CalendarDays, nombre: 'Calendario' },
-  { to: '/resumen', Icono: ChartColumn, nombre: 'Resumen' },
-  { to: '/metricas', Icono: HeartPulse, nombre: 'Métricas' },
-  { to: '/mas', Icono: LayoutGrid, nombre: 'Más' },
+  { to: '/biblioteca', Icono: BookOpen, nombre: 'Biblioteca' },
+  { to: '/analisis', Icono: ChartSpline, nombre: 'Análisis' },
+  { to: '/mas', Icono: Ellipsis, nombre: 'Más' },
 ]
 
 function BarraInferior() {
@@ -57,6 +61,13 @@ export default function App() {
         <Route path="/sesion/nueva" element={<SesionFormPage />} />
         <Route path="/sesion/:id" element={<SesionPage />} />
         <Route path="/sesion/:id/editar" element={<SesionFormPage />} />
+        <Route path="/actividad/nueva" element={<ActividadPage />} />
+        <Route path="/actividad/:id/editar" element={<ActividadPage />} />
+        <Route path="/biblioteca" element={<BibliotecaPage />} />
+        <Route path="/biblioteca/nueva" element={<PlantillaFormPage />} />
+        <Route path="/biblioteca/:id" element={<PlantillaPage />} />
+        <Route path="/biblioteca/:id/editar" element={<PlantillaFormPage />} />
+        <Route path="/analisis" element={<AnalisisPage />} />
         <Route path="/resumen" element={<ResumenPage />} />
         <Route path="/metricas" element={<MetricasPage />} />
         <Route path="/metricas/registro/:fecha" element={<RegistroMetricaPage />} />

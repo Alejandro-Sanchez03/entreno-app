@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAjustes, useSesionesRango } from '../../db/repo'
-import { ESTADO_INFO, type Estado } from '../../domain/compliance'
+import { ESTADO_INFO, ESTADOS } from '../../domain/compliance'
 import { addDays, diaMes, esFechaValida, inicioSemana, rangoSemana } from '../../domain/dates'
 import { formatDistancia, formatHoras } from '../../domain/format'
 import { DEPORTE_INFO } from '../../domain/sports'
@@ -31,6 +31,7 @@ export default function ResumenPage() {
   const maxHist = Math.max(1, ...historico.map((h) => Math.max(h.total.segPlan, h.total.segHecho)))
   const deportes = r.porDeporte.filter((d) => d.sesionesPlan > 0)
   const maxDep = Math.max(1, ...deportes.map((d) => Math.max(d.segPlan, d.segHecho)))
+  const totalEstados = Object.values(r.estados).reduce((a, b) => a + b, 0) || 1
   const pctSesiones = r.total.sesionesPlan ? Math.round((r.total.sesionesHechas / r.total.sesionesPlan) * 100) : 0
   const pctHoras = r.total.segPlan ? Math.round((r.total.segHecho / r.total.segPlan) * 100) : 0
 
@@ -55,9 +56,9 @@ export default function ResumenPage() {
       />
       <div {...deslizar}>
         <Pagina>
-          {r.total.sesionesPlan === 0 ? (
+          {r.total.sesionesPlan === 0 && r.total.sesionesHechas === 0 ? (
             <Vacio icono="📭" titulo="No hay sesiones esta semana">
-              <Link to={`/calendario?vista=semana&fecha=${lunes}`} className="text-primary underline">
+              <Link to={`/calendario?vista=lista&fecha=${lunes}`} className="text-primary underline">
                 Ir al calendario
               </Link>
             </Vacio>
@@ -89,12 +90,12 @@ export default function ResumenPage() {
               <section className="card p-4">
                 <h2 className="titulo-seccion mb-3">Cumplimiento</h2>
                 <div className="flex h-4 gap-0.5 overflow-hidden rounded-full bg-surface-2">
-                  {(['verde', 'amarillo', 'rojo', 'pendiente'] as Estado[]).map((e) =>
-                    r.estados[e] ? <div key={e} style={{ width: `${(r.estados[e] / r.total.sesionesPlan) * 100}%`, background: ESTADO_INFO[e].color }} /> : null,
+                  {ESTADOS.map((e) =>
+                    r.estados[e] ? <div key={e} style={{ width: `${(r.estados[e] / totalEstados) * 100}%`, background: ESTADO_INFO[e].color }} /> : null,
                   )}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-                  {(['verde', 'amarillo', 'rojo', 'pendiente'] as Estado[]).map((e) => (
+                  {ESTADOS.filter((e) => r.estados[e] > 0).map((e) => (
                     <div key={e} className="flex items-center gap-2">
                       <PuntoEstado estado={e} />
                       <span>

@@ -1,7 +1,7 @@
-import { ChevronRight, ClipboardPaste, Gauge, PenLine } from 'lucide-react'
+import { AlertTriangle, Check, ChevronRight, ClipboardPaste, Gauge, PenLine } from 'lucide-react'
+import { BarraRango } from './graficos'
 import { Link, useNavigate } from 'react-router-dom'
-import { addDays } from '../domain/dates'
-import { estadoDia, formatMetrica, INFO_METRICA, type Evaluacion, type MetricaDia, type Nivel } from '../domain/metricas'
+import { CAMPOS_SUBJETIVOS, estadoDia, formatMetrica, INFO_METRICA, type CampoMetrica, type Evaluacion, type MetricaDia, type Nivel } from '../domain/metricas'
 
 export const COLOR_NIVEL: Record<Nivel, string> = { ok: 'var(--color-ok)', aviso: 'var(--color-warn)', mal: 'var(--color-bad)' }
 const COLOR_DIA = { verde: 'var(--color-ok)', ambar: 'var(--color-warn)', rojo: 'var(--color-bad)' }
@@ -34,76 +34,99 @@ function Flecha({ e }: { e: Evaluacion }) {
   return <span className="text-muted">{diff > 0 ? '↑' : '↓'}</span>
 }
 
-export function ChipMetrica({ e }: { e: Evaluacion }) {
-  const info = INFO_METRICA[e.campo]
-  return (
-    <div className="relative rounded-2xl bg-surface-2 px-3 py-2.5">
-      <div className="flex items-center gap-1.5">
-        <span className="text-sm">{info.icono}</span>
-        <p className="truncate text-[10px] font-extrabold tracking-wider text-muted uppercase">{info.corto}</p>
-      </div>
-      <div className="min-w-0">
-        <p className="num truncate text-base font-extrabold">
-          {formatMetrica(e.campo, e.valor)} <Flecha e={e} />
-        </p>
-        {e.ref != null && !info.escala && <p className="truncate text-[10px] text-muted">media 7 d: {formatMetrica(e.campo, e.campo === 'peso' ? e.ref : Math.round(e.ref))}</p>}
-      </div>
-      {e.nivel && <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full" style={{ background: COLOR_NIVEL[e.nivel] }} />}
-    </div>
-  )
+const FILAS_RECUPERACION: CampoMetrica[] = ['vfc', 'fcReposo', 'suenoMin']
+
+/** Rango normal alrededor de tu media de 7 días (coincide con los avisos). */
+function bandaNormal(campo: CampoMetrica, ref: number): [number, number] {
+  if (campo === 'vfc') return [ref * 0.9, ref * 1.15]
+  if (campo === 'fcReposo') return [ref - 4, ref + 4]
+  return [Math.max(360, ref - 60), ref + 90]
 }
 
-/** Tarjeta "Cómo llegas hoy" para la pantalla Hoy. */
-export function TarjetaComoLlegas({ hoy, metricas }: { hoy: string; metricas: MetricaDia[] | undefined }) {
+/** Tarjeta "Recuperación" de Inicio: VFC, FC en reposo y sueño frente a tu rango normal. */
+export function TarjetaRecuperacion({ hoy, metricas }: { hoy: string; metricas: MetricaDia[] | undefined }) {
   if (metricas === undefined) return null
   const estado = estadoDia(metricas, hoy)
-  if (!estado) {
-    return (
-      <section className="card space-y-3 p-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary dark:text-lime">
-            <Gauge size={22} strokeWidth={2.3} />
-          </span>
-          <div className="flex-1">
-            <h2 className="font-extrabold tracking-tight">¿Cómo llegas hoy?</h2>
-            <p className="text-xs text-muted">Sueño, FC en reposo, VFC y sensaciones</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <BotonPegarSalud />
-          <Link to={`/metricas/registro/${hoy}`} className="btn btn-primary">
-            <PenLine size={16} strokeWidth={2.5} /> Registrar
-          </Link>
-        </div>
-      </section>
-    )
-  }
-  const ayer = addDays(hoy, -1)
+  const deHoy = metricas.find((m) => m.fecha === hoy)
+  const filas = estado?.evaluaciones.filter((e) => FILAS_RECUPERACION.includes(e.campo)).sort((a, b) => FILAS_RECUPERACION.indexOf(a.campo) - FILAS_RECUPERACION.indexOf(b.campo)) ?? []
+  const subjetivas = estado?.evaluaciones.filter((e) => CAMPOS_SUBJETIVOS.includes(e.campo)) ?? []
+
   return (
     <section className="card overflow-hidden">
-      <Link to="/metricas" className="flex items-center gap-3 p-4" style={{ background: `linear-gradient(120deg, color-mix(in srgb, ${COLOR_DIA[estado.color]} 22%, transparent), transparent 85%)` }}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: COLOR_DIA[estado.color] }}>
+      <Link
+        to="/metricas"
+        className="flex items-center gap-3 p-4"
+        style={estado ? { background: `linear-gradient(120deg, color-mix(in srgb, ${COLOR_DIA[estado.color]} 20%, transparent), transparent 85%)` } : undefined}
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: estado ? COLOR_DIA[estado.color] : 'var(--color-pending)' }}>
           <Gauge size={22} strokeWidth={2.4} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-extrabold tracking-wider text-muted uppercase">Cómo llegas hoy</p>
-          <p className="leading-snug font-extrabold tracking-tight">{estado.titulo}</p>
-          {estado.motivos.length > 0 && <p className="truncate text-xs text-muted">{estado.motivos.join(' · ')}</p>}
+          <p className="text-[10px] font-extrabold tracking-wider text-muted uppercase">Recuperación</p>
+          <p className="leading-snug font-extrabold tracking-tight">{estado ? estado.titulo : 'Sin datos de esta mañana'}</p>
+          {estado?.motivos.length ? <p className="truncate text-xs text-muted">{estado.motivos.join(' · ')}</p> : !estado && <p className="text-xs text-muted">Sueño, VFC, FC en reposo y sensaciones</p>}
         </div>
         <ChevronRight size={18} className="text-muted" />
       </Link>
-      <div className="grid grid-cols-3 gap-2 p-3">
-        {estado.evaluaciones.map((e) => (
-          <ChipMetrica key={e.campo} e={e} />
-        ))}
-      </div>
+
+      {filas.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {filas.map((e) => (
+            <FilaRecuperacion key={e.campo} e={e} historico={metricas} />
+          ))}
+        </ul>
+      )}
+      {subjetivas.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 border-t border-line px-4 py-2.5">
+          {subjetivas.map((e) => (
+            <span key={e.campo} className="chip bg-surface-2 py-1">
+              {INFO_METRICA[e.campo].icono} {INFO_METRICA[e.campo].corto}: <b>{formatMetrica(e.campo, e.valor)}</b>
+              {e.nivel && e.nivel !== 'ok' && <span className="ml-0.5 h-1.5 w-1.5 rounded-full" style={{ background: COLOR_NIVEL[e.nivel] }} />}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="flex gap-2 border-t border-line px-3 py-2">
-        <BotonPegarSalud clase="btn btn-ghost flex-1 px-2 text-xs" />
-        <Link to={`/metricas/registro/${hoy}`} className="btn btn-ghost flex-1 px-2 text-xs">
-          <PenLine size={14} strokeWidth={2.5} /> Editar
+        <BotonPegarSalud clase={`btn flex-1 px-2 text-xs ${deHoy ? 'btn-ghost' : 'btn-primary'}`} />
+        <Link to={`/metricas/registro/${hoy}`} className={`btn flex-1 px-2 text-xs ${deHoy ? 'btn-ghost' : 'btn-secondary'}`}>
+          <PenLine size={14} strokeWidth={2.5} /> {deHoy ? 'Editar' : 'Registrar'}
         </Link>
       </div>
-      <p className="px-4 pb-3 text-[10px] text-muted">Sueño de la noche del {ayer.slice(8)} · indicación orientativa, no sustituye a tu criterio.</p>
     </section>
+  )
+}
+
+function FilaRecuperacion({ e, historico }: { e: Evaluacion; historico: MetricaDia[] }) {
+  const info = INFO_METRICA[e.campo]
+  const banda = e.ref != null ? bandaNormal(e.campo, e.ref) : undefined
+  const valores = historico.map((m) => m[e.campo]).filter((v): v is number => v != null)
+  let lo = Math.min(e.valor, ...valores, ...(banda ?? []))
+  let hi = Math.max(e.valor, ...valores, ...(banda ?? []))
+  const pad = (hi - lo || Math.abs(hi) * 0.1 || 1) * 0.15
+  lo -= pad
+  hi += pad
+  const color = e.nivel ? COLOR_NIVEL[e.nivel] : 'var(--color-ink)'
+  return (
+    <li>
+      <Link to="/metricas" className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-extrabold tracking-tight">{info.nombre}</p>
+          {e.ref != null && <p className="truncate text-[11px] text-muted">media 7 d: {formatMetrica(e.campo, Math.round(e.ref))}</p>}
+        </div>
+        <div className="flex items-center gap-2">
+          <p className="num text-lg font-black">
+            {formatMetrica(e.campo, e.valor)} <Flecha e={e} />
+          </p>
+          {e.nivel === 'ok' ? (
+            <Check size={16} strokeWidth={3} className="text-ok" />
+          ) : e.nivel ? (
+            <AlertTriangle size={16} strokeWidth={2.6} style={{ color }} />
+          ) : null}
+        </div>
+        <div className="col-span-2">
+          <BarraRango min={lo} max={hi} banda={banda} valor={e.valor} color={color} />
+        </div>
+      </Link>
+    </li>
   )
 }
