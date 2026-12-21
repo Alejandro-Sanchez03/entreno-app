@@ -226,25 +226,44 @@ export function parseFechaHora(s: string): number | null {
 const NO_DORMIDO = /cama|bed|despiert|awake|vigilia/i
 const EN_CAMA = /cama|bed/i
 
-function minutosUnion(tramos: [number, number][]): number {
+/** Une tramos solapados y devuelve los intervalos resultantes, ordenados. */
+function unir(tramos: [number, number][]): [number, number][] {
   const orden = [...tramos].sort((a, b) => a[0] - b[0])
-  let total = 0
-  let ini = -Infinity
-  let fin = -Infinity
+  const res: [number, number][] = []
   for (const [a, b] of orden) {
-    if (a > fin) {
-      if (fin > ini) total += fin - ini
-      ini = a
-      fin = b
-    } else fin = Math.max(fin, b)
+    const ult = res[res.length - 1]
+    if (ult && a <= ult[1]) ult[1] = Math.max(ult[1], b)
+    else res.push([a, b])
   }
-  if (fin > ini) total += fin - ini
-  return Math.round(total / 60000)
+  return res
+}
+
+const HUECO_MAX = 2 * 3_600_000
+const NOCHE_MIN = 3 * 3_600_000
+
+/**
+ * Minutos de la última noche: agrupa los tramos separados por menos de 2 h y se queda
+ * con el último grupo de al menos 3 h (las siestas y noches anteriores no cuentan).
+ * Si no hay ninguno tan largo, usa el último grupo.
+ */
+function minutosUltimaNoche(tramos: [number, number][]): number {
+  const intervalos = unir(tramos)
+  const grupos: [number, number][][] = []
+  for (const iv of intervalos) {
+    const g = grupos[grupos.length - 1]
+    if (g && iv[0] - g[g.length - 1][1] <= HUECO_MAX) g.push(iv)
+    else grupos.push([iv])
+  }
+  if (!grupos.length) return 0
+  const largo = (g: [number, number][]) => g[g.length - 1][1] - g[0][0]
+  const noche = [...grupos].reverse().find((g) => largo(g) >= NOCHE_MIN) ?? grupos[grupos.length - 1]
+  return Math.round(noche.reduce((s, [a, b]) => s + (b - a), 0) / 60000)
 }
 
 /**
  * Minutos dormidos a partir de líneas "inicio|fin|fase". Une los tramos que se solapan
- * (Salud puede tener la misma noche repetida) y descarta "en cama" y "despierto".
+ * (Salud puede tener la misma noche repetida), descarta "en cama" y "despierto" y
+ * se queda con la última noche (sin siestas ni noches anteriores).
  * Si solo hay tramos "en cama", usa esos.
  */
 export function suenoDeTramos(lineas: string[]): number | null {
@@ -258,7 +277,7 @@ export function suenoDeTramos(lineas: string[]): number | null {
     if (!NO_DORMIDO.test(fase)) dormido.push([ini, fin])
     else if (EN_CAMA.test(fase)) cama.push([ini, fin])
   }
-  const min = dormido.length ? minutosUnion(dormido) : cama.length ? minutosUnion(cama) : 0
+  const min = dormido.length ? minutosUltimaNoche(dormido) : cama.length ? minutosUltimaNoche(cama) : 0
   return min > 0 ? min : null
 }
 

@@ -96,4 +96,59 @@ describe('tramos de sueño', () => {
     const r2 = parsearDatosAtajo('tramo=21 dic 2026, 0:00|21 dic 2026, 1:00|Core tramo=21 dic 2026, 0:30|21 dic 2026, 2:00|REM')
     expect(r2.ok && r2.valores.suenoMin).toBe(120)
   })
+  it('con dos noches y una siesta, cuenta solo la última noche (salida real del Atajo)', () => {
+    const texto = `entreno
+tramo=20 dic 2026, 0:01|20 dic 2026, 6:03|In Bed
+tramo=20 dic 2026, 0:01|20 dic 2026, 0:04|Core
+tramo=20 dic 2026, 0:04|20 dic 2026, 0:30|Deep
+tramo=20 dic 2026, 0:30|20 dic 2026, 0:54|Core
+tramo=20 dic 2026, 0:54|20 dic 2026, 0:56|Awake
+tramo=20 dic 2026, 0:56|20 dic 2026, 1:09|Core
+tramo=20 dic 2026, 1:09|20 dic 2026, 1:13|Awake
+tramo=20 dic 2026, 1:13|20 dic 2026, 1:56|Core
+tramo=20 dic 2026, 1:56|20 dic 2026, 2:35|Deep
+tramo=20 dic 2026, 2:35|20 dic 2026, 3:24|Core
+tramo=20 dic 2026, 3:24|20 dic 2026, 3:25|Awake
+tramo=20 dic 2026, 3:25|20 dic 2026, 3:28|Core
+tramo=20 dic 2026, 3:28|20 dic 2026, 3:50|REM
+tramo=20 dic 2026, 3:50|20 dic 2026, 4:18|Core
+tramo=20 dic 2026, 4:18|20 dic 2026, 4:19|Awake
+tramo=20 dic 2026, 4:19|20 dic 2026, 4:54|Core
+tramo=20 dic 2026, 4:54|20 dic 2026, 4:58|Awake
+tramo=20 dic 2026, 4:58|20 dic 2026, 5:04|Core
+tramo=20 dic 2026, 5:04|20 dic 2026, 5:16|REM
+tramo=20 dic 2026, 5:16|20 dic 2026, 6:03|Core
+tramo=20 dic 2026, 16:44|20 dic 2026, 17:04|In Bed
+tramo=20 dic 2026, 16:44|20 dic 2026, 17:04|Asleep
+tramo=21 dic 2026, 1:07|21 dic 2026, 9:21|In Bed
+tramo=21 dic 2026, 1:07|21 dic 2026, 1:24|Core
+tramo=21 dic 2026, 1:24|21 dic 2026, 2:23|Deep
+tramo=21 dic 2026, 2:23|21 dic 2026, 3:12|Core
+tramo=21 dic 2026, 3:12|21 dic 2026, 3:36|Deep
+tramo=21 dic 2026, 3:36|21 dic 2026, 4:07|Core
+tramo=21 dic 2026, 4:07|21 dic 2026, 4:20|REM
+tramo=21 dic 2026, 4:20|21 dic 2026, 4:37|Core
+tramo=21 dic 2026, 4:37|21 dic 2026, 4:51|REM
+tramo=21 dic 2026, 4:51|21 dic 2026, 5:11|Core
+tramo=21 dic 2026, 5:11|21 dic 2026, 5:28|Deep
+tramo=21 dic 2026, 5:28|21 dic 2026, 6:12|Core
+tramo=21 dic 2026, 6:12|21 dic 2026, 6:47|REM
+tramo=21 dic 2026, 6:47|21 dic 2026, 7:16|Core
+tramo=21 dic 2026, 7:16|21 dic 2026, 7:17|Awake
+tramo=21 dic 2026, 7:17|21 dic 2026, 7:27|Core
+tramo=21 dic 2026, 7:27|21 dic 2026, 7:34|REM
+tramo=21 dic 2026, 7:34|21 dic 2026, 7:43|Core
+tramo=21 dic 2026, 7:43|21 dic 2026, 7:44|Awake
+tramo=21 dic 2026, 7:44|21 dic 2026, 7:53|Core
+tramo=21 dic 2026, 7:53|21 dic 2026, 8:20|REM
+tramo=21 dic 2026, 8:20|21 dic 2026, 8:40|Core
+tramo=21 dic 2026, 8:40|21 dic 2026, 8:41|Awake
+tramo=21 dic 2026, 8:41|21 dic 2026, 9:00|Core
+tramo=21 dic 2026, 9:00|21 dic 2026, 9:04|Awake
+tramo=21 dic 2026, 9:04|21 dic 2026, 9:21|Core
+fcr=48`
+    // 21 dic 1:07–9:21 (494 min) menos 7 min despierto
+    const r = parsearDatosAtajo(texto)
+    expect(r).toEqual({ ok: true, valores: { suenoMin: 487, fcReposo: 48 }, ignorados: [] })
+  })
 })
