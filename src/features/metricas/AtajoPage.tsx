@@ -98,7 +98,7 @@ export default function AtajoPage() {
 
           <Paso n={8} titulo="Cada mañana">
             <p>
-              Abre Entreno → <B>Hoy</B> → <B>Pegar de Salud</B>. Verás una vista previa y nada se guarda hasta que pulses «Guardar». Después puedes añadir cómo te sientes.
+              Abre Entreno → <B>Inicio</B> → tarjeta <B>Recuperación</B> → <B>Pegar de Salud</B>. Verás una vista previa y nada se guarda hasta que pulses «Guardar». Después puedes añadir cómo te sientes.
             </p>
           </Paso>
         </ol>
