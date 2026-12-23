@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { esFechaValida } from './dates'
 import { parseRitmo } from './format'
 import { nuevoId } from './plan'
+import { convertirPlanSemanal, esPlanSemanal } from './planSemanal'
 import type { Deporte, Duracion, Evento, NotaDia, Objetivo, Paso, Sesion, Suelto, TipoPaso } from './types'
 
 /**
@@ -154,6 +155,8 @@ export interface PlanImportado {
   sesiones: Sesion[]
   /** Entrenos sin fecha: van a la bandeja «Por colocar» */
   sueltos: Suelto[]
+  /** Cosas del archivo que no se importan o se interpretan de otra forma */
+  avisos?: string[]
   eventos: Evento[]
   notas: NotaDia[]
 }
@@ -237,6 +240,7 @@ export function parsearPlan(texto: string): ResultadoParse {
   } catch (e) {
     return { ok: false, errores: [`El archivo no es un JSON válido: ${(e as Error).message}`] }
   }
+  if (esPlanSemanal(json)) return convertirPlanSemanal(json)
   const r = planSchema.safeParse(normalizarRaiz(json))
   if (!r.success) {
     return {

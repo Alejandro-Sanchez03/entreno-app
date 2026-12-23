@@ -249,5 +249,56 @@ describe('importar plan', () => {
     const c = calcularCambios(r.plan, { sesiones: [], eventos: [], notas: [], porColocar: [prev] })
     expect(c.sueltos[0].tipo).toBe('igual')
   })
+
+  it('entiende el plan por semanas (weeks → sessions)', () => {
+    const plan = {
+      plan: { sport: 'running', goal_event: { name: 'Media', date: '2027-02-21', start_time: '09:30', default_target: '2:05:00' } },
+      weeks: [
+        {
+          week: 1,
+          start: '2026-12-21',
+          phase: 'Base',
+          sessions: [
+            { id: 'S1', type: 'easy', title: 'Rodaje', status: 'completed', fixed_date: null, planned_duration_min: 30, steps: [{ type: 'steady', duration_s: 1800, target: { kind: 'hr', unit: 'bpm', min: 120, max: 139 } }], actual: { date: '2026-12-22', duration_s: 1850, avg_hr: 131 } },
+            { id: 'S2', type: 'quality', title: 'Series', status: 'planned', fixed_date: null, steps: [{ type: 'stride', count: 4, duration_s: 20 }, { type: 'repeat', count: 5, steps: [{ type: 'work', distance_m: 1000, target: { kind: 'pace', unit: 'sec_per_km', min: 335, max: 345 } }, { type: 'recovery', duration_s: 90 }] }] },
+            { id: 'N1', type: 'swim', slot: 'A', title: 'Técnica', status: 'planned', fixed_date: null, planned_distance_m: 1600, steps: [{ type: 'repeat', count: 6, steps: [{ type: 'work', distance_m: 100, drill: 'técnica', rest_s: 15 }] }] },
+            { id: 'F1', type: 'strength', title: 'Fuerza A', status: 'planned', fixed_date: '2026-12-24', planned_duration_min: 25, default_variant: 'home', variants: { home: { exercises: [{ name: 'Puente', sets: 2, reps: 10, per_side: true }] } } },
+            { id: 'X', type: 'easy', title: 'Saltada', status: 'skipped', fixed_date: null },
+          ],
+        },
+      ],
+    }
+    const r = parsearPlan(JSON.stringify(plan))
+    if (!r.ok) throw new Error(r.errores.join())
+    const { sesiones, sueltos, eventos } = r.plan
+    expect(sesiones.map((s) => [s.ref, s.fecha])).toEqual([
+      ['S1', '2026-12-22'],
+      ['F1', '2026-12-24'],
+    ])
+    expect(sesiones[0].realizado).toMatchObject({ hecho: true, duracionSeg: 1850, fcMedia: 131 })
+    expect(sesiones[1].descripcion).toMatch(/• Puente: 2×10 \(por lado\)/)
+    expect(sueltos.map((s) => [s.ref, s.semana, s.deporte])).toEqual([
+      ['S2', '2026-12-21', 'carrera'],
+      ['N1', '2026-12-21', 'natacion'],
+    ])
+    expect(sueltos[1].titulo).toBe('Natación A: Técnica')
+    const [strides, serie] = sueltos[0].pasos
+    expect(strides).toMatchObject({ tipo: 'repeticion', veces: 4 })
+    expect(serie.pasos![0]).toMatchObject({ tipo: 'intervalo', duracion: { tipo: 'distancia', m: 1000 }, objetivo: { tipo: 'ritmo', min: 335, max: 345 } })
+    expect(sueltos[1].pasos[0].pasos!.map((p) => p.tipo)).toEqual(['intervalo', 'descanso'])
+    expect(eventos[0]).toMatchObject({ nombre: 'Media', fecha: '2027-02-21', prioridad: 'A' })
+    expect(r.plan.avisos?.join()).toMatch(/1 sesiones/)
+
+    // Reimportar después de colocar un suelto: se actualiza en su día, no se duplica
+    const colocada = { ...sueltos[0], id: 'c', fecha: '2026-12-23' }
+    const c = calcularCambios(r.plan, { sesiones: [...sesiones, colocada], eventos: [], notas: [], porColocar: [sueltos[1]] })
+    expect(c.sueltos.map((x) => x.tipo)).toEqual(['igual'])
+    expect(c.sesiones.find((x) => x.nuevo.ref === 'S2')).toMatchObject({ tipo: 'igual', nuevo: { fecha: '2026-12-23' } })
+
+    // Si el plan trae con día algo que estaba en la bandeja, sale de la bandeja
+    const enBandeja = { ...sueltos[0], ref: 'F1', id: 'b' }
+    const c2 = calcularCambios(r.plan, { sesiones: [], eventos: [], notas: [], porColocar: [enBandeja] })
+    expect(c2.quitarDeBandeja).toEqual(['b'])
+  })
 })
 

@@ -12,7 +12,7 @@ import { Cabecera, Pagina } from '../../ui/comunes'
 import { GlifoDeporte } from '../../ui/iconos'
 import { comoSesion } from '../biblioteca/BibliotecaPage'
 
-type Paso = { fase: 'elegir' } | { fase: 'errores'; errores: string[] } | { fase: 'vista'; cambios: CambiosPlan } | { fase: 'hecho'; n: number; sueltos: number }
+type Paso = { fase: 'elegir' } | { fase: 'errores'; errores: string[] } | { fase: 'vista'; cambios: CambiosPlan; avisos?: string[] } | { fase: 'hecho'; n: number; sueltos: number }
 
 export default function ImportarPage() {
   const [paso, setPaso] = useState<Paso>({ fase: 'elegir' })
@@ -23,7 +23,7 @@ export default function ImportarPage() {
     const r = parsearPlan(contenido)
     if (!r.ok) return setPaso({ fase: 'errores', errores: r.errores })
     const actual = await leerTodo()
-    setPaso({ fase: 'vista', cambios: calcularCambios(r.plan, actual) })
+    setPaso({ fase: 'vista', cambios: calcularCambios(r.plan, actual), avisos: r.plan.avisos })
   }
 
   async function aplicar(c: CambiosPlan) {
@@ -95,7 +95,7 @@ export default function ImportarPage() {
           </>
         )}
 
-        {paso.fase === 'vista' && <VistaPrevia cambios={paso.cambios} aplicando={aplicando} onAplicar={() => aplicar(paso.cambios)} onCancelar={() => setPaso({ fase: 'elegir' })} />}
+        {paso.fase === 'vista' && <VistaPrevia cambios={paso.cambios} avisos={paso.avisos} aplicando={aplicando} onAplicar={() => aplicar(paso.cambios)} onCancelar={() => setPaso({ fase: 'elegir' })} />}
 
         {paso.fase === 'hecho' && (
           <section className="card space-y-3 p-6 text-center">
@@ -118,7 +118,7 @@ export default function ImportarPage() {
   )
 }
 
-function VistaPrevia({ cambios, aplicando, onAplicar, onCancelar }: { cambios: CambiosPlan; aplicando: boolean; onAplicar: () => void; onCancelar: () => void }) {
+function VistaPrevia({ cambios, avisos, aplicando, onAplicar, onCancelar }: { cambios: CambiosPlan; avisos?: string[]; aplicando: boolean; onAplicar: () => void; onCancelar: () => void }) {
   const n = contarCambios(cambios)
   const hayCambios = n.nuevos + n.modificados > 0
   return (
@@ -132,7 +132,17 @@ function VistaPrevia({ cambios, aplicando, onAplicar, onCancelar }: { cambios: C
         </div>
       </section>
 
-      <Grupo titulo="Por colocar (sin fecha)" items={cambios.sueltos} render={(c) => <LineaSesion c={{ ...c, nuevo: comoSesion(c.nuevo), anterior: c.anterior && comoSesion(c.anterior) }} />} />
+      {!!avisos?.length && (
+        <section className="card space-y-1 border-warn/50 p-4 text-sm">
+          <p className="font-bold">A tener en cuenta</p>
+          <ul className="list-disc space-y-1 pl-5 text-xs">
+            {avisos.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Grupo titulo="Por colocar (sin fecha)" items={cambios.sueltos} render={(c) => <LineaSesion c={{ ...c, nuevo: comoSesion(c.nuevo), anterior: c.anterior && comoSesion(c.anterior) }} etiqueta={c.nuevo.semana ? `Sem. ${diaMes(c.nuevo.semana)}` : 'Sin día'} />} />
       <Grupo titulo="Sesiones" items={cambios.sesiones} render={(c) => <LineaSesion c={c} />} />
       <Grupo titulo="Eventos" items={cambios.eventos} render={(c) => <LineaEvento c={c} />} />
       <Grupo titulo="Notas del día" items={cambios.notas} render={(c) => <LineaNota c={c} />} />
@@ -208,13 +218,13 @@ function resumen(s: Sesion) {
   return [formatDuracion(duracionPlan(s)), formatDistancia(distanciaPlan(s), s.deporte)].filter((x) => x !== '–').join(' · ')
 }
 
-function LineaSesion({ c }: { c: Cambio<Sesion> }) {
+function LineaSesion({ c, etiqueta }: { c: Cambio<Sesion>; etiqueta?: string }) {
   const s = c.nuevo
   return (
     <div className="space-y-1 text-sm">
       <div className="flex items-center gap-2">
         <Etiqueta tipo={c.tipo} />
-        <span className="text-muted">{s.fecha ? diaMes(s.fecha) : 'Sin día'}</span>
+        <span className="shrink-0 text-muted">{etiqueta ?? (s.fecha ? diaMes(s.fecha) : 'Sin día')}</span>
         <span style={{ color: DEPORTE_INFO[s.deporte].color }}>
           <GlifoDeporte deporte={s.deporte} size={16} />
         </span>

@@ -288,7 +288,8 @@ function TarjetaSemana({ sesiones, lunes, hoy, ajustes }: { sesiones: Sesion[]; 
 }
 
 function AvisoPorColocar() {
-  const n = usePorColocar()?.length ?? 0
+  const lunes = inicioSemana(useHoy())
+  const n = usePorColocar()?.filter((s) => !s.semana || s.semana <= lunes).length ?? 0
   if (!n) return null
   return (
     <Link to="/calendario?vista=semana" className="card flex items-center gap-3 p-3.5 active:scale-[0.99]">
@@ -299,7 +300,7 @@ function AvisoPorColocar() {
         <p className="font-bold tracking-tight">
           {n} {n === 1 ? 'entreno' : 'entrenos'} por colocar
         </p>
-        <p className="text-xs text-muted">Ponlos en los días de la semana</p>
+        <p className="text-xs text-muted">Elige qué día haces cada uno esta semana</p>
       </div>
       <ChevronRight size={18} className="text-muted" />
     </Link>

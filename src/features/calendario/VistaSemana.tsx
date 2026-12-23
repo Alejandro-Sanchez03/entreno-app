@@ -1,11 +1,12 @@
 import { CheckCircle2, ChevronLeft, ChevronRight, GripVertical, Inbox, Timer, Trash2, Undo2, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { borrarSuelto, guardarSuelto, colocarSuelto, devolverABandeja, moverSesion, useAjustes, usePorColocar, useSesionesRango } from '../../db/repo'
 import { cargaPlanificada, cargaRealizada } from '../../domain/carga'
-import { addDays, diaSemanaCorto, diasSemana, esFechaValida, fechaLarga, inicioSemana, parseISO, rangoSemana } from '../../domain/dates'
-import { formatDuracion, formatHoras } from '../../domain/format'
-import { duracionHecha, duracionPlan } from '../../domain/plan'
+import { addDays, diaMes, diaSemanaCorto, diasSemana, esFechaValida, fechaLarga, inicioSemana, parseISO, rangoSemana } from '../../domain/dates'
+import { formatDistancia, formatDuracion, formatHoras } from '../../domain/format'
+import { distanciaHecha, distanciaPlan, duracionHecha, duracionPlan } from '../../domain/plan'
 import { DEPORTE_INFO } from '../../domain/sports'
 import type { Ajustes, Deporte, Sesion, Suelto } from '../../domain/types'
 import { Confirmar, Hoja, IconoDeporte, useDeslizar } from '../../ui/comunes'
@@ -43,7 +44,10 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
   const lunes = inicioSemana(fecha)
   const dias = diasSemana(lunes)
   const sesiones = useSesionesRango(dias[0], dias[6])
-  const bandeja = usePorColocar()
+  const todos = usePorColocar()
+  // La bandeja muestra lo de esta semana, lo que no tiene semana y lo atrasado
+  const bandeja = todos?.filter((s) => !s.semana || s.semana <= lunes).sort((a, b) => (a.semana ?? '').localeCompare(b.semana ?? ''))
+  const siguientes = todos?.filter((s) => s.semana && s.semana > lunes).length ?? 0
   const ajustes = useAjustes()
   const [arrastre, setArrastre] = useState<Arrastre | null>(null)
   const [elegido, setElegido] = useState<Bloque | null>(null)
@@ -103,7 +107,8 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
           <h2 className="flex-1 font-extrabold tracking-tight">Por colocar</h2>
           {!!bandeja?.length && <span className="chip num bg-lime text-lime-ink">{bandeja.length}</span>}
         </div>
-        {bandeja && bandeja.length === 0 && (
+        {bandeja && bandeja.length === 0 && siguientes > 0 && <p className="text-sm text-muted">Todo colocado esta semana. Quedan {siguientes} en semanas siguientes.</p>}
+        {bandeja && bandeja.length === 0 && !siguientes && (
           <p className="text-sm text-muted">
             No hay entrenos pendientes. Los que importes sin fecha desde{' '}
             <Link to="/importar" className="font-semibold text-ink underline">
@@ -112,9 +117,14 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
             aparecerán aquí.
           </p>
         )}
-        {!!bandeja?.length && <p className="text-xs text-muted">Arrástralos desde ⠿ hasta un día, o toca uno para elegir el día.</p>}
+        {!!bandeja?.length && (
+          <p className="text-xs text-muted">
+            Arrástralos desde ⠿ hasta un día, o toca uno para elegir el día.
+            {siguientes > 0 && ` Hay ${siguientes} más en semanas siguientes.`}
+          </p>
+        )}
         {bandeja?.map((s) => (
-          <TarjetaBloque key={s.id} b={{ tipo: 'suelto', s }} ajustes={ajustes} arrastre={arrastre} setArrastre={setArrastre} onSoltar={mover} onTocar={setElegido} />
+          <TarjetaBloque key={s.id} b={{ tipo: 'suelto', s }} lunes={lunes} ajustes={ajustes} arrastre={arrastre} setArrastre={setArrastre} onSoltar={mover} onTocar={setElegido} />
         ))}
       </ZonaDestino>
 
@@ -141,7 +151,7 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
         })}
       </div>
 
-      {arrastre && <Fantasma a={arrastre} ajustes={ajustes} />}
+      {arrastre && createPortal(<Fantasma a={arrastre} ajustes={ajustes} />, document.body)}
 
       <HojaMover
         b={elegido}
@@ -168,7 +178,10 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
           if (borrar) {
             const s = borrar
             await borrarSuelto(s.id)
-            setDeshacer({ texto: `${s.titulo} quitado`, accion: () => guardarSuelto(s) })
+            setDeshacer({
+              texto: `${s.titulo} quitado`,
+              accion: () => guardarSuelto(s),
+            })
           }
           setBorrar(null)
         }}
@@ -178,21 +191,27 @@ export function VistaSemana({ fecha, hoy, ir }: { fecha: string; hoy: string; ir
         </p>
       </Confirmar>
 
-      {deshacer && (
-        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-bg shadow-xl" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} role="status">
-          <span className="min-w-0 flex-1 truncate">{deshacer.texto}</span>
-          <button
-            className="flex items-center gap-1 font-bold text-lime"
-            onClick={async () => {
-              const d = deshacer
-              setDeshacer(null)
-              await d.accion()
-            }}
+      {deshacer &&
+        createPortal(
+          <div
+            className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-bg shadow-xl"
+            style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+            role="status"
           >
-            <Undo2 size={16} strokeWidth={2.6} /> Deshacer
-          </button>
-        </div>
-      )}
+            <span className="min-w-0 flex-1 truncate">{deshacer.texto}</span>
+            <button
+              className="flex items-center gap-1 font-bold text-lime"
+              onClick={async () => {
+                const d = deshacer
+                setDeshacer(null)
+                await d.accion()
+              }}
+            >
+              <Undo2 size={16} strokeWidth={2.6} /> Deshacer
+            </button>
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
@@ -250,10 +269,12 @@ function ZonaDestino({ id, arrastre, className, children }: { id: string; arrast
   )
 }
 
-function Contenido({ b, ajustes }: { b: Bloque; ajustes?: Ajustes }) {
+function Contenido({ b, ajustes, lunes }: { b: Bloque; ajustes?: Ajustes; lunes?: string }) {
+  const atrasado = b.tipo === 'suelto' && lunes && b.s.semana && b.s.semana < lunes ? b.s.semana : null
   const s = sesionDe(b)
   const hecha = !!s.realizado?.hecho
   const dur = hecha ? duracionHecha(s) : duracionPlan(s)
+  const dist = hecha ? distanciaHecha(s) : distanciaPlan(s)
   const carga = hecha ? cargaRealizada(s, ajustes)?.valor : cargaPlanificada(s, ajustes)
   return (
     <>
@@ -262,6 +283,7 @@ function Contenido({ b, ajustes }: { b: Bloque; ajustes?: Ajustes }) {
         <p className="truncate text-sm font-bold tracking-tight">{s.titulo}</p>
         <p className="num flex items-center gap-2 text-xs font-medium text-muted">
           {dur ? <span>{formatDuracion(dur)}</span> : null}
+          {dist && (s.deporte === 'natacion' || !dur) ? <span>{formatDistancia(dist, s.deporte)}</span> : null}
           {carga != null && <span>⚡ {hecha ? Math.round(carga) : `≈${Math.round(carga)}`}</span>}
           {hecha && (
             <span className="inline-flex items-center gap-0.5 font-bold text-ok">
@@ -269,6 +291,7 @@ function Contenido({ b, ajustes }: { b: Bloque; ajustes?: Ajustes }) {
             </span>
           )}
           {s.libre && <span>Libre</span>}
+          {atrasado && <span className="font-bold text-warn">De la semana del {diaMes(atrasado)}</span>}
         </p>
       </div>
     </>
@@ -279,6 +302,7 @@ const color = (d: Deporte) => DEPORTE_INFO[d].color
 
 function TarjetaBloque({
   b,
+  lunes,
   ajustes,
   arrastre,
   setArrastre,
@@ -286,6 +310,7 @@ function TarjetaBloque({
   onTocar,
 }: {
   b: Bloque
+  lunes?: string
   ajustes?: Ajustes
   arrastre: Arrastre | null
   setArrastre: (a: Arrastre | null | ((p: Arrastre | null) => Arrastre | null)) => void
@@ -300,7 +325,15 @@ function TarjetaBloque({
     if (!puede || !ref.current) return
     e.preventDefault()
     const r = ref.current.getBoundingClientRect()
-    const a: Arrastre = { b, x: e.clientX, y: e.clientY, ancho: r.width, dx: e.clientX - r.left, dy: e.clientY - r.top, destino: origen(b) }
+    const a: Arrastre = {
+      b,
+      x: e.clientX,
+      y: e.clientY,
+      ancho: r.width,
+      dx: e.clientX - r.left,
+      dy: e.clientY - r.top,
+      destino: origen(b),
+    }
     setArrastre(a)
     navigator.vibrate?.(8)
     let y = e.clientY
@@ -338,7 +371,7 @@ function TarjetaBloque({
   const cuerpo = (
     <>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: color(b.s.deporte) }} />
-      <Contenido b={b} ajustes={ajustes} />
+      <Contenido b={b} ajustes={ajustes} lunes={lunes} />
     </>
   )
 
@@ -371,7 +404,12 @@ function Fantasma({ a, ajustes }: { a: Arrastre; ajustes?: Ajustes }) {
   return (
     <div
       className="pointer-events-none fixed z-50 flex items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface py-2.5 pr-3 pl-3 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.45)]"
-      style={{ left: a.x - a.dx, top: a.y - a.dy, width: a.ancho, transform: 'rotate(-1.5deg) scale(1.03)' }}
+      style={{
+        left: a.x - a.dx,
+        top: a.y - a.dy,
+        width: a.ancho,
+        transform: 'rotate(-1.5deg) scale(1.03)',
+      }}
     >
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: color(a.b.s.deporte) }} />
       <Contenido b={a.b} ajustes={ajustes} />

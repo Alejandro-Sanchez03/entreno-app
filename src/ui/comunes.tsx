@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ESTADO_INFO, type Estado } from '../domain/compliance'
 import { hoyISO } from '../domain/dates'
@@ -57,7 +58,10 @@ export function IconoDeporte({ deporte, tam = 'md' }: { deporte: Deporte; tam?: 
     <span
       title={info.nombre}
       className={`inline-flex shrink-0 items-center justify-center ${cls}`}
-      style={{ background: `color-mix(in srgb, ${info.color} 16%, transparent)`, color: info.color }}
+      style={{
+        background: `color-mix(in srgb, ${info.color} 16%, transparent)`,
+        color: info.color,
+      }}
     >
       <GlifoDeporte deporte={deporte} size={px} />
     </span>
@@ -100,22 +104,24 @@ export function Hoja({ abierta, onCerrar, titulo, children }: { abierta: boolean
     }
   }, [abierta, onCerrar])
   if (!abierta) return null
-  return (
+  // En el body, para quedar siempre por encima de la barra de navegación
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onCerrar} />
       <div className="pb-safe aparecer relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-surface shadow-2xl sm:rounded-[2rem]">
         <div className="sticky top-0 z-10 bg-surface px-5 pt-2 pb-3">
           <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" />
           <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold tracking-tight">{titulo}</h2>
-          <button onClick={onCerrar} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-muted" aria-label="Cerrar">
-            <X size={18} strokeWidth={2.5} />
-          </button>
+            <h2 className="text-lg font-extrabold tracking-tight">{titulo}</h2>
+            <button onClick={onCerrar} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-muted" aria-label="Cerrar">
+              <X size={18} strokeWidth={2.5} />
+            </button>
           </div>
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -161,7 +167,17 @@ export function Vacio({ icono, titulo, children }: { icono: string; titulo: stri
   )
 }
 
-export function Segmentado<T extends string>({ opciones, valor, onChange, compacto }: { opciones: { id: T; nombre: string }[]; valor: T; onChange: (v: T) => void; compacto?: boolean }) {
+export function Segmentado<T extends string>({
+  opciones,
+  valor,
+  onChange,
+  compacto,
+}: {
+  opciones: { id: T; nombre: string }[]
+  valor: T
+  onChange: (v: T) => void
+  compacto?: boolean
+}) {
   return (
     <div className={`inline-flex shrink-0 rounded-full bg-surface-2 ${compacto ? 'p-0.5' : 'p-1'}`}>
       {opciones.map((o) => (

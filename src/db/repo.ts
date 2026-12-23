@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { inicioSemana } from '../domain/dates'
 import { ajustesPorDefecto } from '../domain/defaults'
 import type { CambiosPlan } from '../domain/importDiff'
 import type { MetricaDia } from '../domain/metricas'
@@ -57,7 +58,8 @@ export async function colocarSuelto(id: string, fecha: string): Promise<void> {
   await db.transaction('rw', ['porColocar', 'sesiones'], async () => {
     const s = await db.porColocar.get(id)
     if (!s) return
-    await db.sesiones.put({ ...s, fecha, actualizado: new Date().toISOString() })
+    const { semana: _s, ...resto } = s
+    await db.sesiones.put({ ...resto, fecha, actualizado: new Date().toISOString() })
     await db.porColocar.delete(id)
   })
 }
@@ -67,8 +69,8 @@ export async function devolverABandeja(id: string): Promise<void> {
   await db.transaction('rw', ['porColocar', 'sesiones'], async () => {
     const s = await db.sesiones.get(id)
     if (!s || s.realizado?.hecho || s.libre) return
-    const { fecha: _f, realizado: _r, libre: _l, ...resto } = s
-    await db.porColocar.put({ ...resto, actualizado: new Date().toISOString() })
+    const { fecha, realizado: _r, libre: _l, ...resto } = s
+    await db.porColocar.put({ ...resto, semana: inicioSemana(fecha), actualizado: new Date().toISOString() })
     await db.sesiones.delete(id)
   })
 }
@@ -180,6 +182,7 @@ export async function aplicarCambiosPlan(c: CambiosPlan): Promise<void> {
   await crearCopia('Antes de importar un plan')
   await db.transaction('rw', ['sesiones', 'eventos', 'notas', 'porColocar'], async () => {
     await db.porColocar.bulkPut(c.sueltos.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
+    await db.porColocar.bulkDelete(c.quitarDeBandeja)
     await db.sesiones.bulkPut(c.sesiones.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
     await db.eventos.bulkPut(c.eventos.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
     await db.notas.bulkPut(c.notas.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))

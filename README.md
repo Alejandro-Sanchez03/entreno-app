@@ -46,6 +46,8 @@ Ejemplo completo en [`public/plan-ejemplo.json`](public/plan-ejemplo.json).
 
 Una sesión **sin `fecha`** va a la bandeja *Por colocar* (Calendario → Semana). También se acepta una lista de sesiones (`[ {...}, {...} ]`), una sola sesión o la lista bajo `"entrenos"`.
 
+También entiende el **plan por semanas** (`weeks` → `sessions`): las sesiones con `fixed_date` van a su día, las que lo tienen a `null` van a *Por colocar* de su semana, las `completed` se importan hechas en `actual.date` y `goal_event` se convierte en evento A. Cada sesión guarda su `id` del plan, así que al reimportar una versión nueva se actualiza en el día donde la pusiste, sin duplicarse.
+
 ```jsonc
 {
   "version": 1,

@@ -64,6 +64,8 @@ export interface Sesion {
   realizado?: Realizado
   /** Actividad registrada sin haberla planificado */
   libre?: boolean
+  /** Identificador de la sesión en el plan importado (para actualizarla al reimportar) */
+  ref?: string
   creado: string
   actualizado: string
 }
@@ -109,8 +111,13 @@ export interface Ajustes {
 }
 
 /** Entreno guardado en la biblioteca para reutilizarlo. */
-/** Entreno suelto pendiente de asignar a un día (bandeja «Por colocar»). Misma forma que una plantilla. */
-export type Suelto = Plantilla
+/** Entreno suelto pendiente de asignar a un día (bandeja «Por colocar»). */
+export interface Suelto extends Plantilla {
+  /** Lunes de la semana en la que toca (si el plan lo indica) */
+  semana?: string
+  /** Identificador de la sesión en el plan importado */
+  ref?: string
+}
 
 export interface Plantilla {
   id: string
