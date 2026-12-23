@@ -14,8 +14,9 @@ import { Barras } from '../../ui/graficos'
 import { HojaAnadir } from '../../ui/HojaAnadir'
 import { NotaDiaEditor } from '../../ui/NotaDia'
 import { TarjetaSesion } from '../../ui/sesion'
+import { VistaSemana } from './VistaSemana'
 
-type Vista = 'mes' | 'graficos' | 'lista'
+type Vista = 'semana' | 'mes' | 'graficos' | 'lista'
 
 export function etiquetaDia(fecha: string, hoy: string): string {
   const n = diasEntre(hoy, fecha)
@@ -27,7 +28,7 @@ export default function CalendarioPage() {
   const hoy = useHoy()
   const [params, setParams] = useSearchParams()
   const v = params.get('vista')
-  const vista: Vista = v === 'graficos' || v === 'lista' ? v : 'mes'
+  const vista: Vista = v === 'graficos' || v === 'lista' || v === 'semana' ? v : 'mes'
   const f = params.get('fecha')
   const fecha = f && esFechaValida(f) ? f : hoy
   const [anadir, setAnadir] = useState(false)
@@ -49,6 +50,7 @@ export default function CalendarioPage() {
         <div className="flex justify-center">
           <Segmentado
             opciones={[
+              { id: 'semana', nombre: 'Semana' },
               { id: 'mes', nombre: 'Mes' },
               { id: 'graficos', nombre: 'Gráficos' },
               { id: 'lista', nombre: 'Lista' },
@@ -59,7 +61,8 @@ export default function CalendarioPage() {
         </div>
         {vista === 'mes' && <VistaMes fecha={fecha} hoy={hoy} ir={ir} />}
         {vista === 'graficos' && <VistaGraficos fecha={fecha} hoy={hoy} ir={ir} />}
-        {vista !== 'lista' && <PanelDia fecha={fecha} hoy={hoy} onAnadir={() => setAnadir(true)} />}
+        {vista === 'semana' && <VistaSemana fecha={fecha} hoy={hoy} ir={ir} />}
+        {(vista === 'mes' || vista === 'graficos') && <PanelDia fecha={fecha} hoy={hoy} onAnadir={() => setAnadir(true)} />}
         {vista === 'lista' && <VistaLista desde={fecha} hoy={hoy} />}
       </Pagina>
       <button

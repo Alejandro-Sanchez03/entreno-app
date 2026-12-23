@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { MetricaDia } from '../domain/metricas'
-import type { Ajustes, Evento, NotaDia, Plantilla, Sesion } from '../domain/types'
+import type { Ajustes, Evento, NotaDia, Plantilla, Sesion, Suelto } from '../domain/types'
 
 export interface Copia {
   id?: number
@@ -15,6 +15,7 @@ export interface DatosCompletos {
   notas: NotaDia[]
   metricas?: MetricaDia[]
   plantillas?: Plantilla[]
+  porColocar?: Suelto[]
   ajustes?: Ajustes
 }
 
@@ -31,6 +32,7 @@ export class EntrenoDB extends Dexie {
   copias!: EntityTable<Copia, 'id'>
   metricas!: EntityTable<MetricaDia, 'fecha'>
   plantillas!: EntityTable<Plantilla, 'id'>
+  porColocar!: EntityTable<Suelto, 'id'>
 
   constructor(nombre = 'entreno') {
     super(nombre)
@@ -43,6 +45,7 @@ export class EntrenoDB extends Dexie {
     })
     this.version(2).stores({ metricas: 'fecha' })
     this.version(3).stores({ plantillas: 'id, deporte' })
+    this.version(4).stores({ porColocar: 'id, deporte' })
   }
 }
 

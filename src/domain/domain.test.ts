@@ -229,4 +229,25 @@ describe('importar plan', () => {
     expect(c.sesiones[0].nuevo.realizado?.hecho).toBe(true)
     expect(c.notas[0].tipo).toBe('modificado')
   })
+
+  it('los entrenos sin fecha van a «Por colocar»', () => {
+    const suelto = { deporte: 'carrera', titulo: 'Series 6x1000', pasos: [{ tipo: 'serie', duracion: { km: 1 } }] }
+    const r = parsearPlan(JSON.stringify({ sesiones: [suelto, { ...suelto, fecha: '2026-12-28', titulo: 'Rodaje' }] }))
+    if (!r.ok) throw new Error(r.errores.join())
+    expect(r.plan.sesiones.map((s) => s.titulo)).toEqual(['Rodaje'])
+    expect(r.plan.sueltos).toHaveLength(1)
+    expect(r.plan.sueltos[0]).not.toHaveProperty('fecha')
+
+    // también como lista suelta, un solo objeto o bajo "entrenos"
+    for (const v of [[suelto], suelto, { entrenos: [suelto] }]) {
+      const x = parsearPlan(JSON.stringify(v))
+      expect(x.ok && x.plan.sueltos.length).toBe(1)
+    }
+
+    // si ya está en la bandeja igual, no se duplica
+    const prev = { ...r.plan.sueltos[0], id: 'b1' }
+    const c = calcularCambios(r.plan, { sesiones: [], eventos: [], notas: [], porColocar: [prev] })
+    expect(c.sueltos[0].tipo).toBe('igual')
+  })
 })
+

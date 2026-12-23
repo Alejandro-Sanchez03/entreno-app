@@ -1,5 +1,5 @@
 import type { PlanImportado } from './planSchema'
-import type { Evento, NotaDia, Paso, Sesion } from './types'
+import type { Evento, NotaDia, Paso, Sesion, Suelto } from './types'
 
 export type TipoCambio = 'nuevo' | 'modificado' | 'igual'
 
@@ -15,6 +15,7 @@ export interface CambiosPlan {
   sesiones: Cambio<Sesion>[]
   eventos: Cambio<Evento>[]
   notas: Cambio<NotaDia>[]
+  sueltos: Cambio<Suelto>[]
 }
 
 const clave = (s: string) => s.trim().toLowerCase()
@@ -41,7 +42,7 @@ function camposDistintos<T extends object>(a: T, b: T, campos: (keyof T)[], norm
  */
 export function calcularCambios(
   plan: PlanImportado,
-  actual: { sesiones: Sesion[]; eventos: Evento[]; notas: NotaDia[] },
+  actual: { sesiones: Sesion[]; eventos: Evento[]; notas: NotaDia[]; porColocar?: Suelto[] },
 ): CambiosPlan {
   const ahora = new Date().toISOString()
   const mapaS = new Map(actual.sesiones.map((s) => [`${s.fecha}|${s.deporte}|${clave(s.titulo)}`, s]))
@@ -77,11 +78,23 @@ export function calcularCambios(
     return { tipo: 'modificado', anterior: prev, campos: ['texto'], nuevo: n }
   })
 
-  return { sesiones, eventos, notas }
+  // Sueltos: mismo deporte + título en la bandeja → se actualiza; si no, se añade
+  const mapaB = new Map((actual.porColocar ?? []).map((s) => [`${s.deporte}|${clave(s.titulo)}`, s]))
+  const sueltos: Cambio<Suelto>[] = plan.sueltos.map((s) => {
+    const prev = mapaB.get(`${s.deporte}|${clave(s.titulo)}`)
+    if (!prev) return { tipo: 'nuevo', nuevo: s }
+    const campos = camposDistintos(prev, s, ['titulo', 'descripcion', 'pasos', 'duracionPlanSeg', 'distanciaPlanM'], {
+      pasos: (v) => sinIds(v as Paso[]),
+    })
+    if (!campos.length) return { tipo: 'igual', nuevo: prev, anterior: prev }
+    return { tipo: 'modificado', anterior: prev, campos, nuevo: { ...s, id: prev.id, creado: prev.creado, actualizado: ahora } }
+  })
+
+  return { sesiones, eventos, notas, sueltos }
 }
 
 export function contarCambios(c: CambiosPlan) {
-  const todos = [...c.sesiones, ...c.eventos, ...c.notas]
+  const todos = [...c.sesiones, ...c.eventos, ...c.notas, ...c.sueltos]
   return {
     nuevos: todos.filter((x) => x.tipo === 'nuevo').length,
     modificados: todos.filter((x) => x.tipo === 'modificado').length,

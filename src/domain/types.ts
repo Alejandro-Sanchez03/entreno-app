@@ -109,6 +109,9 @@ export interface Ajustes {
 }
 
 /** Entreno guardado en la biblioteca para reutilizarlo. */
+/** Entreno suelto pendiente de asignar a un día (bandeja «Por colocar»). Misma forma que una plantilla. */
+export type Suelto = Plantilla
+
 export interface Plantilla {
   id: string
   deporte: Deporte

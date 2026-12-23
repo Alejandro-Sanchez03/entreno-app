@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ajustesPorDefecto } from '../domain/defaults'
 import type { CambiosPlan } from '../domain/importDiff'
 import type { MetricaDia } from '../domain/metricas'
-import type { Ajustes, Evento, NotaDia, Plantilla, Sesion } from '../domain/types'
+import type { Ajustes, Evento, NotaDia, Plantilla, Sesion, Suelto } from '../domain/types'
 import { db, type Copia, type DatosCompletos } from './db'
 
 const MAX_COPIAS = 10
@@ -36,6 +36,46 @@ export async function guardarPlantilla(p: Plantilla): Promise<void> {
 
 export async function borrarPlantilla(id: string): Promise<void> {
   await db.plantillas.delete(id)
+}
+
+/* ---------- Bandeja «Por colocar» ---------- */
+
+export function usePorColocar(): Suelto[] | undefined {
+  return useLiveQuery(async () => (await db.porColocar.toArray()).sort((a, b) => a.creado.localeCompare(b.creado)), [])
+}
+
+export async function guardarSuelto(s: Suelto): Promise<void> {
+  await db.porColocar.put(s)
+}
+
+export async function borrarSuelto(id: string): Promise<void> {
+  await db.porColocar.delete(id)
+}
+
+/** Pasa un entreno de la bandeja a un día (conserva el id, para poder deshacer). */
+export async function colocarSuelto(id: string, fecha: string): Promise<void> {
+  await db.transaction('rw', ['porColocar', 'sesiones'], async () => {
+    const s = await db.porColocar.get(id)
+    if (!s) return
+    await db.sesiones.put({ ...s, fecha, actualizado: new Date().toISOString() })
+    await db.porColocar.delete(id)
+  })
+}
+
+/** Devuelve a la bandeja una sesión planificada que aún no está hecha. */
+export async function devolverABandeja(id: string): Promise<void> {
+  await db.transaction('rw', ['porColocar', 'sesiones'], async () => {
+    const s = await db.sesiones.get(id)
+    if (!s || s.realizado?.hecho || s.libre) return
+    const { fecha: _f, realizado: _r, libre: _l, ...resto } = s
+    await db.porColocar.put({ ...resto, actualizado: new Date().toISOString() })
+    await db.sesiones.delete(id)
+  })
+}
+
+export async function moverSesion(id: string, fecha: string): Promise<void> {
+  const s = await db.sesiones.get(id)
+  if (s) await db.sesiones.put({ ...s, fecha, actualizado: new Date().toISOString() })
 }
 
 export function useSesion(id: string | undefined): Sesion | null | undefined {
@@ -116,15 +156,16 @@ export async function guardarAjustes(a: Ajustes): Promise<void> {
 /* ---------- Copias de seguridad ---------- */
 
 export async function leerTodo(): Promise<DatosCompletos> {
-  const [sesiones, eventos, notas, metricas, plantillas, ajustes] = await Promise.all([
+  const [sesiones, eventos, notas, metricas, plantillas, porColocar, ajustes] = await Promise.all([
     db.sesiones.toArray(),
     db.eventos.toArray(),
     db.notas.toArray(),
     db.metricas.toArray(),
     db.plantillas.toArray(),
+    db.porColocar.toArray(),
     db.ajustes.get('ajustes'),
   ])
-  return { sesiones, eventos, notas, metricas, plantillas, ...(ajustes ? { ajustes } : {}) }
+  return { sesiones, eventos, notas, metricas, plantillas, porColocar, ...(ajustes ? { ajustes } : {}) }
 }
 
 /** Guarda una copia automática (se conservan las 10 últimas). */
@@ -137,7 +178,8 @@ export async function crearCopia(motivo: string): Promise<void> {
 
 export async function aplicarCambiosPlan(c: CambiosPlan): Promise<void> {
   await crearCopia('Antes de importar un plan')
-  await db.transaction('rw', db.sesiones, db.eventos, db.notas, async () => {
+  await db.transaction('rw', ['sesiones', 'eventos', 'notas', 'porColocar'], async () => {
+    await db.porColocar.bulkPut(c.sueltos.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
     await db.sesiones.bulkPut(c.sesiones.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
     await db.eventos.bulkPut(c.eventos.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
     await db.notas.bulkPut(c.notas.filter((x) => x.tipo !== 'igual').map((x) => x.nuevo))
@@ -147,19 +189,20 @@ export async function aplicarCambiosPlan(c: CambiosPlan): Promise<void> {
 /** Sustituye todos los datos por los de una copia (guardando antes una copia del estado actual). */
 export async function restaurarDatos(datos: DatosCompletos, motivo = 'Antes de restaurar una copia'): Promise<void> {
   await crearCopia(motivo)
-  await db.transaction('rw', ['sesiones', 'eventos', 'notas', 'metricas', 'plantillas', 'ajustes'], async () => {
-    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.metricas.clear(), db.plantillas.clear(), db.ajustes.clear()])
+  await db.transaction('rw', ['sesiones', 'eventos', 'notas', 'metricas', 'plantillas', 'porColocar', 'ajustes'], async () => {
+    await Promise.all([db.sesiones.clear(), db.eventos.clear(), db.notas.clear(), db.metricas.clear(), db.plantillas.clear(), db.porColocar.clear(), db.ajustes.clear()])
     await db.sesiones.bulkPut(datos.sesiones)
     await db.eventos.bulkPut(datos.eventos)
     await db.notas.bulkPut(datos.notas)
     await db.metricas.bulkPut(datos.metricas ?? [])
     await db.plantillas.bulkPut(datos.plantillas ?? [])
+    await db.porColocar.bulkPut(datos.porColocar ?? [])
     if (datos.ajustes) await db.ajustes.put(datos.ajustes)
   })
 }
 
 export async function borrarTodo(): Promise<void> {
-  await restaurarDatos({ sesiones: [], eventos: [], notas: [], metricas: [], plantillas: [] }, 'Antes de borrar todos los datos')
+  await restaurarDatos({ sesiones: [], eventos: [], notas: [], metricas: [], plantillas: [], porColocar: [] }, 'Antes de borrar todos los datos')
 }
 
 export async function borrarCopia(id: number): Promise<void> {
@@ -176,6 +219,7 @@ export function validarCopia(json: unknown): DatosCompletos | null {
     notas: o.notas as NotaDia[],
     metricas: Array.isArray(o.metricas) ? (o.metricas as MetricaDia[]) : [],
     plantillas: Array.isArray(o.plantillas) ? (o.plantillas as Plantilla[]) : [],
+    porColocar: Array.isArray(o.porColocar) ? (o.porColocar as Suelto[]) : [],
     ...(o.ajustes ? { ajustes: o.ajustes as Ajustes } : {}),
   }
 }

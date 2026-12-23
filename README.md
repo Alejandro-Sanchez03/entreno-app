@@ -9,7 +9,7 @@ App personal (PWA instalable, en español) para planificar y registrar entrenos 
 **Inicio · Calendario · Biblioteca · Análisis · Más**
 
 - **Inicio**: estado de forma (forma física, fatiga y frescura), entreno de hoy, recuperación (VFC, FC en reposo y sueño frente a tu rango normal), sensaciones y RPE medios de 7 días, próximo evento con semanas restantes y la semana (tiempo, km o carga, hecho frente a planificado) con el círculo de cumplimiento.
-- **Calendario**: *Mes* (puntos por sesión con su color de cumplimiento), *Gráficos* (7 días de tiempo, distancia, carga, sueño, FC en reposo o VFC) y *Lista* de los próximos días. Al tocar un día se ven sus sesiones, métricas y nota. Botón **+** para planificar, registrar una actividad hecha, añadir desde la biblioteca, métricas o un evento.
+- **Calendario**: *Semana* (bandeja **Por colocar** con los entrenos sin fecha; se arrastran desde ⠿ a cada día, o se toca uno y se elige el día; también se mueven entre días o vuelven a la bandeja, con *Deshacer*), *Mes* (puntos por sesión con su color de cumplimiento), *Gráficos* (7 días de tiempo, distancia, carga, sueño, FC en reposo o VFC) y *Lista* de los próximos días. Al tocar un día se ven sus sesiones, métricas y nota. Botón **+** para planificar, registrar una actividad hecha, añadir desde la biblioteca, métricas o un evento.
 - **Biblioteca**: entrenos reutilizables (créalos o guarda cualquier sesión con *Guardar en biblioteca*) y añádelos a cualquier día. Pestaña *Planes* para importar un plan JSON.
 - **Análisis**: gráfica de forma y fatiga (3 meses, 6 meses o 1 año), tiempo/km/carga por semana frente a lo planificado, ritmo y FC medios de carrera por semana y mejores marcas.
 
@@ -43,6 +43,8 @@ Los datos se guardan **solo en el dispositivo** (IndexedDB). El acceso a datos e
 ## Formato del plan (JSON)
 
 Ejemplo completo en [`public/plan-ejemplo.json`](public/plan-ejemplo.json).
+
+Una sesión **sin `fecha`** va a la bandeja *Por colocar* (Calendario → Semana). También se acepta una lista de sesiones (`[ {...}, {...} ]`), una sola sesión o la lista bajo `"entrenos"`.
 
 ```jsonc
 {

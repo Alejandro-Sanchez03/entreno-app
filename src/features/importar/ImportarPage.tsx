@@ -10,8 +10,9 @@ import { DEPORTE_INFO } from '../../domain/sports'
 import type { Evento, NotaDia, Sesion } from '../../domain/types'
 import { Cabecera, Pagina } from '../../ui/comunes'
 import { GlifoDeporte } from '../../ui/iconos'
+import { comoSesion } from '../biblioteca/BibliotecaPage'
 
-type Paso = { fase: 'elegir' } | { fase: 'errores'; errores: string[] } | { fase: 'vista'; cambios: CambiosPlan } | { fase: 'hecho'; n: number }
+type Paso = { fase: 'elegir' } | { fase: 'errores'; errores: string[] } | { fase: 'vista'; cambios: CambiosPlan } | { fase: 'hecho'; n: number; sueltos: number }
 
 export default function ImportarPage() {
   const [paso, setPaso] = useState<Paso>({ fase: 'elegir' })
@@ -30,7 +31,7 @@ export default function ImportarPage() {
     try {
       await aplicarCambiosPlan(c)
       const n = contarCambios(c)
-      setPaso({ fase: 'hecho', n: n.nuevos + n.modificados })
+      setPaso({ fase: 'hecho', n: n.nuevos + n.modificados, sueltos: c.sueltos.filter((x) => x.tipo !== 'igual').length })
     } finally {
       setAplicando(false)
     }
@@ -45,6 +46,9 @@ export default function ImportarPage() {
             <section className="card space-y-3 p-4 text-sm">
               <p>
                 Carga un archivo <b>.json</b> con sesiones, eventos y notas del día. Antes de guardar nada verás exactamente qué se añade y qué se modifica.
+              </p>
+              <p>
+                Los entrenos <b>sin fecha</b> van a la bandeja <b>Por colocar</b>: luego los pasas a cada día desde <b>Calendario → Semana</b>.
               </p>
               <p className="text-muted">Nunca se borra nada. Si una sesión ya existe (misma fecha, deporte y título) se actualiza conservando lo que hayas registrado.</p>
               <a className="btn btn-secondary w-full" href={`${import.meta.env.BASE_URL}plan-ejemplo.json`} download>
@@ -98,9 +102,15 @@ export default function ImportarPage() {
             <p className="text-4xl">✅</p>
             <p className="font-bold">Plan importado</p>
             <p className="text-sm text-muted">{paso.n} elementos guardados. Se hizo una copia de seguridad automática antes de aplicar los cambios.</p>
-            <Link to="/calendario" className="btn btn-primary w-full">
-              Ver calendario
-            </Link>
+            {paso.sueltos > 0 ? (
+              <Link to="/calendario?vista=semana" className="btn btn-primary w-full">
+                Colocar {paso.sueltos === 1 ? 'el entreno' : `los ${paso.sueltos} entrenos`} en la semana
+              </Link>
+            ) : (
+              <Link to="/calendario" className="btn btn-primary w-full">
+                Ver calendario
+              </Link>
+            )}
           </section>
         )}
       </Pagina>
@@ -122,6 +132,7 @@ function VistaPrevia({ cambios, aplicando, onAplicar, onCancelar }: { cambios: C
         </div>
       </section>
 
+      <Grupo titulo="Por colocar (sin fecha)" items={cambios.sueltos} render={(c) => <LineaSesion c={{ ...c, nuevo: comoSesion(c.nuevo), anterior: c.anterior && comoSesion(c.anterior) }} />} />
       <Grupo titulo="Sesiones" items={cambios.sesiones} render={(c) => <LineaSesion c={c} />} />
       <Grupo titulo="Eventos" items={cambios.eventos} render={(c) => <LineaEvento c={c} />} />
       <Grupo titulo="Notas del día" items={cambios.notas} render={(c) => <LineaNota c={c} />} />
@@ -203,7 +214,7 @@ function LineaSesion({ c }: { c: Cambio<Sesion> }) {
     <div className="space-y-1 text-sm">
       <div className="flex items-center gap-2">
         <Etiqueta tipo={c.tipo} />
-        <span className="text-muted">{diaMes(s.fecha)}</span>
+        <span className="text-muted">{s.fecha ? diaMes(s.fecha) : 'Sin día'}</span>
         <span style={{ color: DEPORTE_INFO[s.deporte].color }}>
           <GlifoDeporte deporte={s.deporte} size={16} />
         </span>

@@ -1,7 +1,7 @@
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Inbox, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAjustes, useEventos, useMetricasRango, useSesionesRango } from '../../db/repo'
+import { useAjustes, useEventos, usePorColocar, useMetricasRango, useSesionesRango } from '../../db/repo'
 import { cargaPlanificada, cargaRealizada } from '../../domain/carga'
 import { ESTADO_INFO, type Estado } from '../../domain/compliance'
 import { addDays, diaLargo, diasEntre, diasSemana, fechaLarga, inicioSemana, parseISO } from '../../domain/dates'
@@ -57,6 +57,7 @@ export default function HoyPage() {
         </button>
       </header>
       <Pagina>
+        <AvisoPorColocar />
         <TarjetasForma hoy={hoy} />
 
         <section className="space-y-2.5">
@@ -283,5 +284,24 @@ function TarjetaSemana({ sesiones, lunes, hoy, ajustes }: { sesiones: Sesion[]; 
         </Link>
       </div>
     </section>
+  )
+}
+
+function AvisoPorColocar() {
+  const n = usePorColocar()?.length ?? 0
+  if (!n) return null
+  return (
+    <Link to="/calendario?vista=semana" className="card flex items-center gap-3 p-3.5 active:scale-[0.99]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime text-lime-ink">
+        <Inbox size={20} strokeWidth={2.4} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold tracking-tight">
+          {n} {n === 1 ? 'entreno' : 'entrenos'} por colocar
+        </p>
+        <p className="text-xs text-muted">Ponlos en los días de la semana</p>
+      </div>
+      <ChevronRight size={18} className="text-muted" />
+    </Link>
   )
 }

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { esFechaValida } from './dates'
 import { parseRitmo } from './format'
 import { nuevoId } from './plan'
-import type { Deporte, Duracion, Evento, NotaDia, Objetivo, Paso, Sesion, TipoPaso } from './types'
+import type { Deporte, Duracion, Evento, NotaDia, Objetivo, Paso, Sesion, Suelto, TipoPaso } from './types'
 
 /**
  * Formato JSON de importación del plan (pensado para escribirlo a mano o generarlo).
@@ -117,7 +117,8 @@ const pasoIn: z.ZodType<PasoIn> = z.lazy(() =>
 
 const sesionIn = z
   .object({
-    fecha,
+    /** Sin fecha, el entreno va a la bandeja «Por colocar» */
+    fecha: fecha.optional(),
     deporte,
     titulo: z.string().min(1, 'Falta el título'),
     descripcion: z.string().optional(),
@@ -151,6 +152,8 @@ export const planSchema = z
 
 export interface PlanImportado {
   sesiones: Sesion[]
+  /** Entrenos sin fecha: van a la bandeja «Por colocar» */
+  sueltos: Suelto[]
   eventos: Evento[]
   notas: NotaDia[]
 }
@@ -208,6 +211,23 @@ function convPaso(p: PasoIn, ruta: string, errores: string[]): Paso {
   return paso
 }
 
+/**
+ * Acepta también una lista de entrenos (`[ {...}, {...} ]`), un solo entreno (`{ "titulo": … }`)
+ * o la lista bajo "entrenos".
+ */
+function normalizarRaiz(json: unknown): unknown {
+  if (Array.isArray(json)) return { sesiones: json }
+  if (json && typeof json === 'object') {
+    const o = json as Record<string, unknown>
+    if ('titulo' in o && 'deporte' in o) return { sesiones: [o] }
+    if ('entrenos' in o && !('sesiones' in o)) {
+      const { entrenos, ...resto } = o
+      return { ...resto, sesiones: entrenos }
+    }
+  }
+  return json
+}
+
 export type ResultadoParse = { ok: true; plan: PlanImportado } | { ok: false; errores: string[] }
 
 export function parsearPlan(texto: string): ResultadoParse {
@@ -217,7 +237,7 @@ export function parsearPlan(texto: string): ResultadoParse {
   } catch (e) {
     return { ok: false, errores: [`El archivo no es un JSON válido: ${(e as Error).message}`] }
   }
-  const r = planSchema.safeParse(json)
+  const r = planSchema.safeParse(normalizarRaiz(json))
   if (!r.success) {
     return {
       ok: false,
@@ -226,13 +246,13 @@ export function parsearPlan(texto: string): ResultadoParse {
   }
   const ahora = new Date().toISOString()
   const errores: string[] = []
-  const sesiones: Sesion[] = (r.data.sesiones ?? []).map((s, i) => {
+  const todas = (r.data.sesiones ?? []).map((s, i) => {
     const dur = s.duracion ? Math.round((s.duracion.h ?? 0) * 3600 + (s.duracion.min ?? 0) * 60 + (s.duracion.seg ?? 0)) : undefined
     const dist = s.distancia ? (s.distancia.km ?? 0) * 1000 + (s.distancia.m ?? 0) : undefined
     const desc = [s.descripcion, s.notas].filter(Boolean).join('\n\n')
     return {
       id: nuevoId(),
-      fecha: s.fecha,
+      fecha: s.fecha ?? '',
       deporte: s.deporte,
       titulo: s.titulo.trim(),
       ...(desc ? { descripcion: desc } : {}),
@@ -244,6 +264,15 @@ export function parsearPlan(texto: string): ResultadoParse {
     }
   })
   if (errores.length) return { ok: false, errores }
+  const sesiones: Sesion[] = todas.filter((s) => s.fecha)
+  // Cada suelto con un instante distinto, para que la bandeja respete el orden del archivo
+  const t0 = Date.now()
+  const sueltos: Suelto[] = todas
+    .filter((s) => !s.fecha)
+    .map(({ fecha: _f, ...resto }, i) => {
+      const t = new Date(t0 + i).toISOString()
+      return { ...resto, creado: t, actualizado: t }
+    })
   const eventos: Evento[] = (r.data.eventos ?? []).map((e) => {
     const d = e.deporte ? ALIAS_DEPORTE[normalizar(e.deporte)] ?? 'otro' : undefined
     return {
@@ -256,5 +285,5 @@ export function parsearPlan(texto: string): ResultadoParse {
     }
   })
   const notas: NotaDia[] = (r.data.notasDia ?? []).map((n) => ({ fecha: n.fecha, texto: n.texto }))
-  return { ok: true, plan: { sesiones, eventos, notas } }
+  return { ok: true, plan: { sesiones, sueltos, eventos, notas } }
 }
